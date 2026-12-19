@@ -5,15 +5,26 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 from test_live_scan import fixture
 import pandas as pd
+import numpy as np
 class TestUI(unittest.TestCase):
     def test_one_click_workflow(self):
-        with patch("scan_pipeline_v3.markets",return_value=(fixture(),[])),patch("scan_pipeline_v3.enrich",return_value=({},[])),patch("scan_pipeline_v3.targeted_news",return_value=(pd.DataFrame(),[])):
+        dates=pd.date_range("2025-01-01",periods=410,name="date")
+        hist=pd.DataFrame({"price":np.linspace(.1,.3,410)},index=dates)
+        src={"provider":"Fixture","identity":"test","source_url":"https://example.com"}
+        net=pd.DataFrame({"AdrActCnt":np.arange(75)+100,"TxCnt":np.arange(75)+200,"FeeTotUSD":np.arange(75)+10},index=dates[-75:])
+        am={"end":str(net.index.max().date()),"metrics":{k:{"mean":float(net[k].mean()),"change":.1,"days":30} for k in net}}
+        p=pd.DataFrame([{"asset_id":"1958","protocol":"Fixture","protocol_tvl_usd":1000,"fees_30d_usd":10,"revenue_30d_usd":5,"tvl_change_7d_pct":4,"website":"https://example.com"}])
+        c=pd.DataFrame([{"asset_id":"1958","chain_tvl_usd":1000}])
+        with patch("scan_pipeline_v3.markets",return_value=(fixture(),[])),patch("scan_pipeline_v3.enrich",return_value=({"protocol":p,"chains":c},[])),patch("scan_pipeline_v3.targeted_news",return_value=(pd.DataFrame(),[])),patch("mobile_history_v4.history",return_value=(hist,src,[])),patch("mobile_history_v4.network_activity",return_value=(net,am,[])):
             at=AppTest.from_file(str(Path(__file__).with_name("app.py")),default_timeout=70).run()
             self.assertFalse(at.exception)
             self.assertEqual(at.button[0].label,"Run live AI market scan")
             at.button[0].click().run()
             self.assertFalse(at.exception,[e.value for e in at.exception])
             self.assertFalse(at.error,[e.value for e in at.error])
-            self.assertEqual(at.metric[0].value,"200")
-            self.assertGreaterEqual(len(at.dataframe),4)
+            for page in ["Fundamentals","Technicals","Model testing","More research","Market overview"]:
+                at.selectbox(key="research_view").set_value(page).run()
+                self.assertFalse(at.exception,[e.value for e in at.exception])
+                self.assertFalse(at.error,[e.value for e in at.error])
+                self.assertGreaterEqual(len(at.metric),1 if page!="More research" else 0)
 if __name__=="__main__":unittest.main()

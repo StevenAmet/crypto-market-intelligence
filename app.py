@@ -1,23 +1,33 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-from live_model import train,MODEL_NAMES
+import altair as alt
+from urllib.parse import urlparse
+from validation_v4 import train,MODEL_NAMES
+from mobile_history_v4 import history, indicators, network_activity, cg_catalog
 from scan_pipeline_v3 import markets,enrich,score_snapshot,attach_evidence,targeted_news
 from scan_research_v3 import cycle_snapshot,sector_summary,unlock_schedule,research_basket,basket_scenario
 
 st.set_page_config(page_title="AI Crypto Market Intelligence",page_icon="📊",layout="wide")
 st.markdown("""
 <style>
-.block-container{max-width:1600px;padding:1.6rem 2rem;}
+.block-container{max-width:1600px;padding:1.2rem 1.4rem;}
 [data-testid="stSidebar"]{border-right:1px solid #293C54;}
-[data-testid="stMetric"]{background:linear-gradient(150deg,#142438,#101B2A 72%);border:1px solid #29415D;border-radius:10px;padding:.7rem 1rem;min-height:96px;}
+[data-testid="stMetric"]{background:linear-gradient(150deg,#142438,#101B2A 72%);border:1px solid #29415D;border-radius:10px;padding:.7rem 1rem;min-height:80px;}
 [data-testid="stMetricValue"]{color:#82BEFF;font-weight:650;font-size:clamp(1.25rem,2vw,1.9rem);}
 .hero{padding:20px 24px;border:1px solid #2A405B;border-radius:13px;border-left:4px solid #4B9DFF;background:linear-gradient(110deg,#14273D,#0E1828 62%);}
 .hero h1{font-size:clamp(1.4rem,2.4vw,2.15rem);line-height:1.2;margin:.4rem 0;}
 .hero p{color:#B5C9E0;margin:0;}
-@media(max-width:800px){.block-container{padding:.8rem;}}
+@media(max-width:640px){
+.block-container{padding:1rem .75rem;}
+.hero{padding:12px 14px;}
+.hero h1{font-size:1.35rem;}
+[data-testid="stMetric"]{padding:.55rem .65rem;min-height:72px;}
+[data-testid="stMetricValue"]{font-size:1.35rem;}
+[data-testid="stMetricLabel"]{white-space:normal;}
+}
 </style>
-<div class="hero"><h1>AI Crypto Market Intelligence</h1><p>Long-horizon crypto opportunity research · Steven Amet</p></div>
+<div class="hero"><h1>AI Crypto Market Intelligence</h1><p>Crypto research · Steven Amet</p></div>
 """,unsafe_allow_html=True)
 
 @st.cache_data(ttl=600,show_spinner=False)
@@ -25,7 +35,13 @@ def get_market():return markets()
 @st.cache_data(ttl=900,show_spinner=False)
 def get_evidence(cmc):return enrich(cmc)
 @st.cache_resource(show_spinner=False)
-def get_models(window,horizon):return train(window,horizon)
+def get_models_v4(window,horizon):return train(window,horizon)
+@st.cache_data(ttl=86400,show_spinner=False)
+def get_catalog():return cg_catalog()
+@st.cache_data(ttl=3600,show_spinner=False)
+def asset_history(aid,name,sym):return history(aid,name,sym,catalog_fn=get_catalog)
+@st.cache_data(ttl=3600,show_spinner=False)
+def activity(name,sym):return network_activity(name,sym)
 @st.cache_data(ttl=1800,show_spinner=False)
 def deep_news(names,asof):return targeted_news(names,asof)
 def pct(x,m=100):return f"{x*m:+.1f}%" if pd.notna(x) else "N/A"
@@ -33,7 +49,7 @@ def percent(x):return f"{x:.1%}" if pd.notna(x) else "N/A"
 def compact(x):return (f"${x/1e9:,.2f}B" if x>=1e9 else f"${x/1e6:,.1f}M") if pd.notna(x) else "N/A"
 def score(x):return f"{x:.1f}" if pd.notna(x) else "N/A"
 
-st.caption("Real market data only. Research rankings are not financial recommendations or return forecasts.")
+st.caption("Live market research · Educational, not investment advice.")
 with st.sidebar:
     st.header("Scan settings")
     horizon=st.selectbox("Investment research horizon",[365,180],format_func=lambda x:f"{x} days",help="Models estimate whether an asset's price outperforms Bitcoin over this period; even an outperformer can lose money.")
@@ -51,7 +67,7 @@ if st.button("Run live AI market scan",type="primary",use_container_width=True):
             cmc=raw.source.eq("CoinMarketCap").all()
             window=90 if cmc and raw.ret_90d.notna().sum()>=30 and raw.loc[raw.asset_id.eq("1"),"ret_90d"].notna().all() else 30
             st.write(f"2. Training/loading the {horizon}-day logistic regression, gradient boosting and neural network")
-            models,metrics,meta=get_models(window,horizon)
+            models,metrics,meta=get_models_v4(window,horizon)
             st.write("3. Scoring live technicals and supply/liquidity fundamentals")
             ranked=score_snapshot(raw,models,window,minvol)
             st.write("4. Fetching recent public headlines and protocol evidence")
@@ -67,91 +83,174 @@ if st.button("Run live AI market scan",type="primary",use_container_width=True):
     except Exception as exc:
         st.error(f"Scan could not finish: {type(exc).__name__}: {exc}")
         if "scan" in st.session_state:st.warning("Showing previous successful scan, not refreshed.")
-if "scan" not in st.session_state:
-    st.info("Press Run live AI market scan to retrieve the latest listings, calculate the real-data ML scores, and research available fundamentals and headlines. No example assets or synthetic results are shown.")
+if "scan" not in st.session_state or "cohorts" not in st.session_state["scan"][6]:
+    st.info("Run the scan to rank the top 200, then explore fundamentals, price trends and model tests.")
     st.stop()
 raw,d,news,protocols,chains,metrics,meta,notices,used_horizon,used_minvol,total_headlines=st.session_state["scan"]
-if (used_horizon,used_minvol)!=(horizon,minvol):st.info("Settings changed. Run again to apply.")
+if (used_horizon,used_minvol)!=(horizon,minvol):st.info("Run again to apply changed settings.")
 stamp=raw["asof"].max()
-st.caption(f"Quote source: {raw.source.iloc[0]} · Latest quote: {stamp:%Y-%m-%d %H:%M UTC} · {used_horizon}-day horizon · {meta['window']}-day feature window")
+st.caption(f"{raw.source.iloc[0]} · {stamp:%d %b %Y, %H:%M} UTC · {len(d)} coins · {used_horizon}-day research horizon")
 if notices:
-    with st.expander("Source availability / fallback diagnostics",expanded=not raw.source.eq("CoinMarketCap").all()):
+    with st.expander("Data availability",expanded=not raw.source.eq("CoinMarketCap").all()):
         for n in notices:st.warning(n)
 ens=metrics[metrics.model.eq("Equal-weight ML ensemble")].iloc[0]
 base=metrics[metrics.model.str.contains("momentum baseline")].iloc[0]
-if ens.auc<=base.auc or ens.top20_beat_btc<=base.top20_beat_btc:
-    st.warning(f"Validation: the ML ensemble did not outperform the simple momentum comparator on both holdout measures (AUC {ens.auc:.3f} vs {base.auc:.3f}; top-quintile hit rate {ens.top20_beat_btc:.1%} vs {base.top20_beat_btc:.1%}). Default rank therefore uses transparent current technical and fundamental proxies. Experimental AI rank is available for comparison.")
-else:st.info("Models are exploratory: the holdout is not a full trading backtest. The evidence-first rank remains the default.")
-a,b,c,e,f=st.columns(5)
-a.metric("Live universe",len(d))
-b.metric("ML scored",int(d.ml_score.notna().sum()),help="Eligible non-BTC assets with complete trailing returns.")
-c.metric("Research-ranked",int(d.research_score.notna().sum()),help="Requires model inputs plus liquidity and circulating valuation proxy.")
-e.metric("Protocol coverage",int((d.protocol_records>0).sum()),help="Exact source-provider ID association only; absence is unknown.")
-f.metric("Asset-linked headlines",len(news),help="Matches from retrieved RSS within 30 days, not comprehensive news coverage.")
-ranktab,detailtab,cycletab,modeltab,porttab=st.tabs(["Opportunity scanner","Asset research","Cycles & sectors","Model validation","Scenarios & data"])
-with ranktab:
-    st.subheader("Long-horizon research leads")
-    ranking=st.radio("Ranking view",["Evidence-first (default)","Experimental AI composite","ML ensemble only"],horizontal=True)
-    by={"Evidence-first (default)":"research_score","Experimental AI composite":"experimental_ai_rank","ML ensemble only":"ml_score"}[ranking]
-    if ranking!="Evidence-first (default)":st.caption("Experimental ranking only. Model outputs are uncalibrated classifier scores; do not interpret as return probabilities.")
+weak=ens.auc<=base.auc or ens.top20_beat_btc<=base.top20_beat_btc
+
+page=st.selectbox("Research view",["Market overview","Fundamentals","Technicals","Model testing","More research"],key="research_view")
+BLUE="#4B9DFF"; TEAL="#4ED6DE"; GREY="#AAB8C8"; PURPLE="#B8A0FF"
+
+def number(x):
+    if not pd.notna(x):return "N/A"
+    for base_,suffix in [(1e12,"T"),(1e9,"B"),(1e6,"M"),(1e3,"K")]:
+        if abs(x)>=base_:return f"{x/base_:,.2f}{suffix}"
+    return f"{x:,.2f}" if abs(x)<10 else f"{x:,.0f}"
+def usd(x):
+    if not pd.notna(x):return "N/A"
+    return "$"+number(x) if x>=1 else f"${x:,.6g}"
+def ranked_chart(frame,label,value,axis_title,domain=None,fmt=".1f",height_step=31,zero=True):
+    """Horizontal chart with plain unrotated labels and a fixed mobile-friendly height."""
+    q=frame[[label,value]].dropna().copy()
+    if q.empty:st.info("No complete data for this chart.");return
+    q=q.sort_values(value,ascending=False)
+    axis=alt.Axis(title=axis_title,format=fmt,tickCount=4,grid=True,labelFontSize=11)
+    scale=alt.Scale(domain=domain,zero=zero) if domain is not None else alt.Scale(zero=zero)
+    plot=alt.Chart(q).mark_bar(cornerRadiusEnd=3,color=BLUE).encode(
+        y=alt.Y(f"{label}:N",sort=alt.SortField(field=value,order="descending"),title=None,axis=alt.Axis(labelLimit=125,labelFontSize=11)),
+        x=alt.X(f"{value}:Q",axis=axis,scale=scale),
+        tooltip=[alt.Tooltip(f"{label}:N",title="Name"),alt.Tooltip(f"{value}:Q",title=axis_title,format=fmt)]
+    ).properties(height=max(100,height_step*len(q)))
+    st.altair_chart(plot,use_container_width=True)
+def price_chart(h,days,show_ma=False):
+    if h.empty:return
+    q=h.loc[h.index.max()-pd.Timedelta(days=days-1):].reset_index()
+    cols=["price"]+(["SMA50","SMA200"] if show_ma else [])
+    cols=[c for c in cols if c in q and q[c].notna().any()]
+    long=q.melt(id_vars="date",value_vars=cols,var_name="Series",value_name="USD")
+    long["Series"]=long["Series"].replace({"price":"Price","SMA50":"50-day average","SMA200":"200-day average"})
+    chart=alt.Chart(long).mark_line(strokeWidth=2).encode(
+        x=alt.X("date:T",title=None,axis=alt.Axis(format="%d %b",tickCount=4,labelAngle=0,labelFontSize=11)),
+        y=alt.Y("USD:Q",title="USD",scale=alt.Scale(zero=False),axis=alt.Axis(format="$~s",tickCount=4)),
+        color=alt.Color("Series:N",scale=alt.Scale(domain=["Price","50-day average","200-day average"],range=[BLUE,TEAL,PURPLE]),legend=alt.Legend(orient="bottom",title=None) if len(cols)>1 else None),
+        tooltip=[alt.Tooltip("date:T",format="%d %b %Y",title="Date"),"Series:N",alt.Tooltip("USD:Q",format=",.5g",title="Price in USD")]
+    ).properties(height=225)
+    st.altair_chart(chart,use_container_width=True)
+def metric_table(rows):
+    st.dataframe(pd.DataFrame(rows,columns=["Metric","Value","Meaning"]),hide_index=True,column_config={"Metric":st.column_config.TextColumn("Metric",width="medium"),"Value":st.column_config.TextColumn("Value",width="small"),"Meaning":st.column_config.TextColumn("Meaning",width="large")})
+def coin_picker():
+    labels=dict(zip(d.asset_id,d.symbol+" — "+d.name))
+    ids=list(d.asset_id)
+    preferred=st.session_state.get("asset_selected")
+    if preferred not in ids:preferred=next((x for x in ["1958","cg:tron"] if x in ids),ids[0])
+    aid=st.selectbox("Cryptocurrency",ids,index=ids.index(preferred),format_func=labels.get,key="coin_picker_v4")
+    st.session_state["asset_selected"]=aid
+    return aid,d.set_index("asset_id").loc[aid]
+def history_for(aid,r):
+    with st.spinner("Loading daily price history…"):
+        h,src,notes=asset_history(aid,str(r["name"]),str(r.symbol))
+    return h,src,notes
+def safe_link(url):return isinstance(url,str) and urlparse(url).scheme=="https" and bool(urlparse(url).netloc)
+def headline_list(n,limit=5):
+    for row in n.head(limit).itertuples():
+        with st.container(border=True):
+            st.write(str(row.headline))
+            date=pd.to_datetime(row.published,errors="coerce",utc=True)
+            st.caption(f"{row.source} · "+(date.strftime("%d %b %Y") if pd.notna(date) else "Date unavailable"))
+            if hasattr(row,"topic") and pd.notna(row.topic):st.caption(str(row.topic))
+            if safe_link(row.url):st.link_button("Read source",row.url)
+
+if page=="Market overview":
+    st.subheader("Market trend")
+    x=cycle_snapshot(d);btc=d[d.asset_id.isin(["1","cg:bitcoin"])]
+    eligible=d[d.eligible & ~d.asset_id.isin(["1","cg:bitcoin"])]
+    coverage=eligible.ret_30d.dropna()
+    a,b=st.columns(2)
+    a.metric("Bitcoin 30-day return",pct(x["btc30"],1),help="Change in BTC price in US dollars over the last 30 days.")
+    b.metric("Altcoins rising (30d)",percent((coverage>0).mean()) if len(coverage) else "N/A",help="Share of eligible altcoins with positive 30-day USD price returns.")
+    st.caption(x["state"]+" · "+str(int(d.research_score.notna().sum()))+" coins passed the research screen.")
+    if len(btc):
+        br=btc.iloc[0]
+        with st.container(border=True):
+            st.markdown("**Bitcoin price trend**")
+            days=st.selectbox("Chart period",[30,90,180,365],index=1,format_func=lambda n:f"{n} days",key="btc_days")
+            h,src,notes=history_for(str(br.asset_id),br)
+            if not h.empty:
+                price_chart(h,days)
+                st.caption(f"Daily USD prices · {src['provider']} · Latest {h.price.last_valid_index():%d %b %Y}")
+            else:st.info("Daily history unavailable; current market returns remain available.")
+    st.subheader("Top research leads")
+    rankmode=st.selectbox("Rank by",["Research score","Experimental AI score","ML ensemble"],help="Research score = momentum and supply/liquidity; AI scores are experimental.")
+    by={"Research score":"research_score","Experimental AI score":"experimental_ai_rank","ML ensemble":"ml_score"}[rankmode]
     ordered=d.sort_values(by,ascending=False,na_position="last")
-    o=ordered.dropna(subset=[by]).head(15)
-    a,b=st.columns([1.3,1])
-    with a:
-        with st.container(border=True):
-            st.subheader("Top 15 ranked research leads")
-            if len(o):st.bar_chart(o.assign(asset=o.symbol+" · "+o.asset_id).set_index("asset")[by],color="#4B9DFF",height=285,y_label="ML score" if by=="ml_score" else "Score / 100")
-            else:st.info("No complete scored assets.")
-    with b:
-        with st.container(border=True):
-            st.subheader(f"{meta['window']}-day return versus Bitcoin")
-            if len(o):st.bar_chart(o.assign(asset=o.symbol+" · "+o.asset_id).set_index("asset")[f"rel_{meta['window']}d"]*100,color="#4ED6DE",height=285,y_label="% vs BTC")
-            else:st.info("No complete returns.")
-    query=st.text_input("Filter universe by name or ticker")
-    display=ordered[ordered.name.str.contains(query,case=False,regex=False,na=False)|ordered.symbol.str.contains(query,case=False,regex=False,na=False)] if query else ordered
-    cols=["rank","symbol","name","sector","research_score","experimental_ai_rank","ml_score",*MODEL_NAMES,"momentum_score","fundamental_score","ret_7d","ret_30d","ret_90d","market_cap","volume_24h","float_proxy","headline_matches","protocol_records","exclusion_reason"]
-    st.dataframe(display[cols],hide_index=True,column_config={
-        "research_score":st.column_config.NumberColumn("Evidence score /100",format="%.1f",help="50% momentum percentile + 50% combined liquidity/float percentile."),
-        "experimental_ai_rank":st.column_config.NumberColumn("AI composite /100",format="%.1f",help="50% ML percentile + 20% technical + 30% supply/liquidity; unvalidated composite."),
-        "ml_score":st.column_config.NumberColumn("ML ensemble",format="%.3f",help="Equal mean of classifier scores; not calibrated probability."),
-        **{n:st.column_config.NumberColumn(n,format="%.3f") for n in MODEL_NAMES},
-        "float_proxy":st.column_config.NumberColumn("Market cap / FDV",format="percent"),
-        "headline_matches":st.column_config.NumberColumn("Matched headlines",help="Headline search, not sentiment; zero matches is not no news."),
-        "protocol_records":st.column_config.NumberColumn("Protocol records")})
-    st.download_button("Download all market research",ordered.to_csv(index=False),"crypto_live_research.csv","text/csv")
-    st.caption("Eligible research leads exclude identifiable stable/wrapped assets and low volume. News, protocol evidence and unlocks are displayed rather than numerically weighted until historical evidence is available.")
-with detailtab:
-    st.subheader("Asset-level research and evidence")
-    labels=dict(zip(d.asset_id,d.symbol+" — "+d.name+" ("+d.asset_id+")"))
-    choices=list(d.asset_id)
-    aid=st.selectbox("Select a cryptocurrency",choices,format_func=labels.get)
-    r=d.set_index("asset_id").loc[aid]
-    a,b,c,e=st.columns(4)
-    a.metric("Evidence rank",score(r.research_score));b.metric("AI composite",score(r.experimental_ai_rank));c.metric("Market cap",compact(r.market_cap));e.metric("90d return",pct(r.ret_90d,1))
-    a,b,c,e=st.columns(4)
-    a.metric("7d return",pct(r.ret_7d,1));b.metric("30d return",pct(r.ret_30d,1));c.metric("24h turnover",percent(r.turnover_24h));e.metric("Market cap / FDV",percent(r.float_proxy),help="Circulating valuation proxy, not a future unlock calendar.")
-    st.markdown("#### Why this asset appears")
-    if pd.notna(r.ml_score):
-        st.write(f"The real-trained classifiers give scores of {r[MODEL_NAMES[0]]:.3f} (logistic regression), {r[MODEL_NAMES[1]]:.3f} (gradient boosting) and {r[MODEL_NAMES[2]]:.3f} (neural network). Their equal mean is {r.ml_score:.3f}. These are uncalibrated signals relative to BTC, not forecast returns.")
-    else:st.info("No ML score: benchmark, eligibility or required historic-return inputs missing.")
-    if pd.notna(r.research_score):st.write(f"The evidence score reflects a technical percentile of {r.momentum_score:.1f}/100 and liquidity/supply percentile of {r.fundamental_score:.1f}/100. {meta['window']}-day relative price return: {pct(r[f'rel_{meta["window"]}d'])}.")
-    st.write(f"**Sector:** {r.sector}  ·  **Supply review:** {r.risk_flag}")
-    if r.exclusion_reason:st.warning(r.exclusion_reason)
-    st.markdown("#### Fundamental evidence")
+    o=ordered.dropna(subset=[by]).head(8).copy()
+    o["Coin"]=o.symbol.where(~o.symbol.duplicated(keep=False),o.symbol+" "+o.asset_id)
+    o["Score"]=o[by]*100 if by=="ml_score" else o[by]
+    ranked_chart(o,"Coin","Score","Score / 100",[0,100],".0f")
+    st.caption("Higher rank = stronger screening signal, not expected future return.")
+    if weak:st.caption("Model testing: the AI ensemble has not beaten simple momentum. Research score is the default.")
+    query=st.text_input("Find a coin",placeholder="e.g. TRX or TRON")
+    listed=ordered[ordered.name.str.contains(query,case=False,regex=False,na=False)|ordered.symbol.str.contains(query,case=False,regex=False,na=False)] if query else ordered.head(15)
+    display=listed.assign(Coin=listed.symbol+" · "+listed.name,Score=listed[by]*(100 if by=="ml_score" else 1))
+    st.dataframe(display[["Coin","Score","ret_7d","ret_30d"]],hide_index=True,column_config={"Coin":st.column_config.TextColumn("Coin",width="medium"),"Score":st.column_config.NumberColumn("Score",format="%.1f"),"ret_7d":st.column_config.NumberColumn("7d %",format="%.1f"),"ret_30d":st.column_config.NumberColumn("30d %",format="%.1f")})
+    st.caption("Use Fundamentals or Technicals to examine a specific coin.")
+    with st.expander("Download and full ranking"):
+        st.download_button("Download all 200 market research rows",ordered.to_csv(index=False),"crypto_live_research.csv","text/csv")
+        st.dataframe(ordered[["symbol","name","research_score","experimental_ai_rank","ml_score",*MODEL_NAMES,"momentum_score","fundamental_score","ret_7d","ret_30d","ret_90d","market_cap","volume_24h","float_proxy","headline_matches","protocol_records","exclusion_reason"]],hide_index=True)
+elif page=="Fundamentals":
+    aid,r=coin_picker()
+    st.subheader(f"{r['name']} fundamentals")
+    st.caption(str(r.sector)+" · Current market and protocol evidence")
+    a,b=st.columns(2)
+    a.metric("Market cap",usd(r.market_cap),help="Current price × circulating token supply. Measures market size, not intrinsic value.")
+    b.metric("Fully diluted value",usd(r.fdv),help="Provider valuation assuming fully diluted supply; supply methodologies vary.")
+    a,b=st.columns(2)
+    a.metric("24h trading volume",usd(r.volume_24h),help="Reported gross volume across sources, not guaranteed executable liquidity.")
+    b.metric("Market cap / FDV",percent(r.float_proxy),help="Circulating valuation share proxy. Lower ratios suggest a larger potential dilution gap; not an unlock schedule.")
+    if pd.notna(r.float_proxy):
+        st.write(f"At the quoted valuations, market cap is {r.float_proxy:.0%} of FDV. "+("A substantial valuation gap deserves a review of emissions and unlocks." if r.float_proxy<.5 else "Review actual token issuance, vesting and value capture; a high ratio does not rule out dilution."))
+    with st.expander("Token supply and liquidity"):
+        metric_table([("Circulating supply",number(r.circulating_supply),"Tokens estimated to be circulating."),("Total supply",number(r.total_supply),"Existing tokens according to provider."),("Maximum supply",number(r.max_supply),"Reported maximum, where known."),("Daily turnover",percent(r.turnover_24h),"Volume ÷ market cap; a liquidity proxy.")])
+    st.subheader("Network activity")
+    with st.spinner("Loading available on-chain metrics…"):act,am,an=activity(str(r["name"]),str(r.symbol))
+    if am:
+        a,b=st.columns(2)
+        for col,k,title,help_ in [(a,"AdrActCnt","Daily active addresses","Average active addresses, not unique people."),(b,"TxCnt","Daily transactions","Average daily transactions; activity is not necessarily economic value.")]:
+            v=am["metrics"].get(k,{})
+            col.metric(title,number(v.get("mean",np.nan)),delta=pct(v.get("change",np.nan)) if pd.notna(v.get("change",np.nan)) else None,help=help_+" Last 30 days vs preceding 30 days.")
+        fees=am["metrics"].get("FeeTotUSD",{})
+        if pd.notna(fees.get("mean",np.nan)):st.metric("Average daily network fees",usd(fees["mean"]),delta=pct(fees.get("change",np.nan)) if pd.notna(fees.get("change",np.nan)) else None,help="Network transaction fees in USD; not necessarily token-holder revenue.")
+        st.caption(f"Coin Metrics Community · 30-day averages through {am['end']}; change against preceding 30 days (at least 24 observations per window).")
+        available=[k for k in ["AdrActCnt","TxCnt","FeeTotUSD"] if k in act and act[k].notna().sum()>=14]
+        if available:
+            choice=st.selectbox("Network trend",available,format_func=lambda k:{"AdrActCnt":"Active addresses","TxCnt":"Transactions","FeeTotUSD":"Network fees (USD)"}[k])
+            a7=act[choice].rolling(7,min_periods=7).mean().rename("7-day average")
+            st.line_chart(a7,color=TEAL,height=195)
+    else:st.info("No recent exact-matched network activity. Missing data does not mean zero activity.")
+    st.subheader("Protocol economics")
     p=protocols[protocols.asset_id==aid] if "asset_id" in protocols else pd.DataFrame()
     ch=chains[chains.asset_id==aid] if "asset_id" in chains else pd.DataFrame()
-    if not ch.empty:st.dataframe(ch,hide_index=True)
+    if not ch.empty:
+        st.metric("Chain TVL",usd(ch.iloc[0].chain_tvl_usd),help="Value locked in DeFi contracts, not revenue or token value.")
     if not p.empty:
-        st.dataframe(p[["protocol","category","protocol_tvl_usd","fees_30d_usd","revenue_30d_usd","tvl_change_7d_pct","website","methodology","retrieved_at"]],hide_index=True,column_config={"website":st.column_config.LinkColumn("Protocol source")})
-    if p.empty and ch.empty:st.info("No exact provider ID match for this asset in retrieved DeFi data; lack of coverage is not negative evidence.")
-    st.caption("Protocol fees, protocol revenue and TVL do not necessarily accrue to token holders. Values may be unavailable.")
-    st.markdown("#### Recent asset-related news (last 30 days)")
+        options=list(p.index)
+        sel=st.selectbox("Associated protocol",options,format_func=lambda i:str(p.loc[i,"protocol"]))
+        pp=p.loc[sel]
+        a,b=st.columns(2)
+        a.metric("Protocol TVL",usd(pp.protocol_tvl_usd),help="Total value locked according to DefiLlama.")
+        b.metric("Fees · 30 days",usd(pp.fees_30d_usd),help="Fees paid to the protocol; not necessarily cash flow to the token.")
+        a,b=st.columns(2)
+        a.metric("Revenue · 30 days",usd(pp.revenue_30d_usd),help="Protocol revenue per provider definition; not necessarily token-holder income.")
+        b.metric("TVL change · 7 days",pct(pp.tvl_change_7d_pct,1))
+        if safe_link(pp.website):st.link_button("Protocol website",pp.website)
+        with st.expander("Source detail"):st.dataframe(p,hide_index=True)
+    if p.empty and ch.empty:st.info("No direct DefiLlama provider-ID match for this asset.")
+    st.caption("TVL, protocol fees and revenue are not automatically earnings attributable to the token holder.")
+    st.subheader("News and catalysts")
     n=news[news.asset_id.eq(aid)]
-    if not n.empty:st.dataframe(n[["published","source","headline","topic","url"]],hide_index=True,column_config={"url":st.column_config.LinkColumn("Read source")})
-    else:st.info("No direct asset-name/verified alias matches in retrieved headlines. This does not establish an absence of news.")
-    st.caption(f"Lookback 30 days; {total_headlines} feed/search records retrieved before filtering. Automatically searches the top five evidence-ranked names and matches available headlines across all assets. Keyword topic tags are research prompts, not sentiment or verified catalyst impact; RSS history may be shorter than 30 days.")
-    if st.button("Search this asset's last 30 days of news"):
-        with st.spinner("Searching news headlines…"):
+    if not n.empty:headline_list(n,5)
+    else:st.info("No matched headlines in the retrieved market feeds.")
+    if st.button("Search this coin's last 30 days of news"):
+        with st.spinner("Searching recent headlines…"):
             extra,errors=deep_news((str(r["name"]),str(r.symbol)),stamp)
         st.session_state["asset_extra_news"]=(aid,stamp,extra,errors)
     if "asset_extra_news" in st.session_state:
@@ -160,59 +259,142 @@ with detailtab:
             for err in errors:st.warning(err)
             if extra.empty:st.info("No search results retrieved.")
             else:
-                st.caption("Additional search results; text matching can include unrelated items. Read original articles.")
-                st.dataframe(extra,hide_index=True,column_config={"url":st.column_config.LinkColumn("Read source")})
-    st.markdown("#### Risks and follow-up")
-    st.write("Review token unlock dates, liquidity, concentration, token holder value capture, competition, security and counter-evidence. News context should be read at the originating source.")
-with cycletab:
-    st.subheader("Market regime and sector strength")
+                st.caption(f"{len(extra)} search results; confirm relevance in source.")
+                headline_list(extra,5)
+                if len(extra)>5:
+                    with st.expander("More headlines"):headline_list(extra.iloc[5:],20)
+    st.caption("Search covers a 30-day window where available. Headlines are not verified sentiment or a proven catalyst.")
+    with st.expander("Compare fundamentals across coins"):
+        choices=list(d.asset_id)
+        picked=st.multiselect("Choose up to 3 coins",choices,default=[aid],max_selections=3,format_func=lambda x:d.set_index("asset_id").loc[x,"symbol"])
+        if picked:
+            q=d[d.asset_id.isin(picked)].copy()
+            what=st.selectbox("Compare metric",["Market cap","Market cap / FDV","24h volume","24h turnover"])
+            col={"Market cap":"market_cap","Market cap / FDV":"float_proxy","24h volume":"volume_24h","24h turnover":"turnover_24h"}[what]
+            q=q.assign(Coin=q.symbol+" · "+q.name,Value=q[col])
+            ranked_chart(q,"Coin","Value",what,fmt=".0%" if what in ["Market cap / FDV","24h turnover"] else "$~s")
+            st.dataframe(q[["symbol","market_cap","fdv","float_proxy","volume_24h"]],hide_index=True,column_config={"float_proxy":st.column_config.NumberColumn("Cap / FDV",format="percent")})
+elif page=="Technicals":
+    aid,r=coin_picker();st.subheader(f"{r['name']} price and trend")
+    a,b=st.columns(2)
+    a.metric("Current price",usd(r.price));b.metric("30-day USD return",pct(r.ret_30d,1))
+    a,b=st.columns(2)
+    a.metric("7-day USD return",pct(r.ret_7d,1));b.metric("90-day USD return",pct(r.ret_90d,1))
+    h,src,notes=history_for(aid,r)
+    if h.empty:
+        st.info("Daily history unavailable for a verified match. Live snapshot returns are still shown.")
+        if notes:
+            with st.expander("History availability"):
+                for n in notes:st.write(n)
+    else:
+        z=indicators(h)
+        days=st.selectbox("Chart period",[30,90,180,365],index=1,format_func=lambda n:f"{n} days")
+        ma=st.checkbox("Show 50- and 200-day moving averages",value=True)
+        price_chart(z,days,ma)
+        latest=z.loc[z.price.last_valid_index()]
+        st.caption(f"{src['provider']} · {src['identity']} · Completed daily history through {latest.name:%d %b %Y}.")
+        if safe_link(src.get("source_url")):st.link_button("Price data source",src["source_url"])
+        st.subheader("What the technicals mean")
+        sma=latest.SMA200
+        trend="Above 200-day average" if pd.notna(sma) and latest.price>sma else "Below 200-day average" if pd.notna(sma) and latest.price<sma else "At 200-day average" if pd.notna(sma) else "Insufficient history for 200-day average"
+        rsi=latest.RSI14
+        rsi_note="Often interpreted as overbought" if pd.notna(rsi) and rsi>=70 else "Often interpreted as oversold" if pd.notna(rsi) and rsi<=30 else "Between common 30/70 thresholds" if pd.notna(rsi) else "Insufficient data"
+        st.write(f"**Long-term trend:** {trend}.")
+        if pd.notna(sma):st.caption(f"Price is {pct(latest.price/sma-1)} versus its 200-day moving average. This is a trend signal, not a buy or sell instruction.")
+        a,b=st.columns(2)
+        a.metric("RSI (14 days)",score(rsi),help="Simple 14-day average gains/losses, 0–100. Above 70 or below 30 are common research thresholds.")
+        b.metric("30-day volatility",percent(latest.volatility30),help="Annualised standard deviation of past 30 daily returns. Higher = more variable, not expected return.")
+        st.caption("RSI: "+rsi_note+". Extreme readings can persist.")
+        a,b=st.columns(2)
+        a.metric("90-day drawdown",pct(latest.drawdown90),help="Current daily price versus highest daily price over last 90 days.")
+        b.metric("Price vs 50-day avg",pct(latest.price/latest.SMA50-1) if pd.notna(latest.SMA50) and latest.SMA50>0 else "N/A",help="Positive means the latest price is above the 50-day average.")
+        with st.expander("RSI trend and calculation"):
+            st.line_chart(z.RSI14.tail(90),color=TEAL,height=180)
+            st.caption("Simple 14-day RSI (not Wilder smoothing), annualised 30-day volatility (√365), and simple 50/200-day averages. Missing daily prices are not filled.")
+    with st.expander("How it compares with Bitcoin"):
+        st.metric(f"{meta['window']}-day relative return",pct(r[f"rel_{meta['window']}d"]))
+        st.caption("Relative return compares growth factors, not percentage-point differences. For example, a coin down 10% while BTC falls 20% has outperformed BTC but still lost money in USD.")
+        st.write(f"**Current momentum score:** {score(r.momentum_score)} / 100. Calculated from trailing BTC-relative returns.")
+    st.caption("Technical indicators above are based on selected-coin daily history and supplement the existing returns-only historical ML model; they are not yet additional trained features.")
+elif page=="Model testing":
+    st.subheader("Did the AI identify better coins?")
+    if weak:st.warning("Not yet. The combined AI failed to beat the simple momentum comparator on both holdout measures.")
+    else:st.info("The combined AI exceeded the comparator on these measures. Further independent validation is still required.")
+    a,b=st.columns(2)
+    a.metric("AI ranking quality (AUC)",f"{ens.auc:.2f}",help="0.50 is random ranking; 1.00 is perfect.")
+    b.metric("Momentum baseline (AUC)",f"{base.auc:.2f}",help="Simple trailing relative-strength rank, tested on exactly the same held-out observations.")
+    a,b=st.columns(2)
+    a.metric("AI hit rate",percent(ens.top20_beat_btc),help="Fraction of AI's top 20% research selections that beat Bitcoin over the chosen future horizon.")
+    b.metric("Momentum hit rate",percent(base.top20_beat_btc))
+    st.write(f"**Interpretation:** Of the top fifth of coins ranked by the AI at each historical test date, {ens.top20_beat_btc:.0%} subsequently beat Bitcoin over {used_horizon} days. Simple momentum achieved {base.top20_beat_btc:.0%}. AUC near 0.50 indicates weak discrimination. Neither result is a guaranteed trading return.")
+    st.subheader("Model comparison")
+    label_map={"Logistic regression":"Logistic","Gradient boosting":"Boosting","Neural network (MLP)":"Neural net","Equal-weight ML ensemble":"AI ensemble",base.model:"Momentum"}
+    selected_metric=st.selectbox("Compare",["Ranking quality (AUC)","Hit rate","Mean BTC-relative return","Mean USD return"])
+    field={"Ranking quality (AUC)":"auc","Hit rate":"top20_beat_btc","Mean BTC-relative return":"top20_relative_return","Mean USD return":"top20_absolute_return"}[selected_metric]
+    q=metrics.assign(Model=metrics.model.map(label_map),Value=metrics[field])
+    ranked_chart(q,"Model","Value",selected_metric,[0,1] if field in ["auc","top20_beat_btc"] else None,".2f" if field=="auc" else ".0%")
+    st.caption({"auc":"AUC: 0.50 ≈ random ranking; 1.00 = perfect ordering.","top20_beat_btc":"Hit rate of the top fifth against BTC; a coin can win relative to BTC and still lose money.","top20_relative_return":"Average forward BTC-relative return of top-fifth research picks; overlapping periods, not compounded.","top20_absolute_return":"Average forward USD price return of top-fifth picks; no costs or trading simulation."}[field])
+    st.subheader("Test performance over time")
+    cohort=pd.DataFrame(meta["cohorts"])
+    chart=alt.Chart(cohort).mark_line(point=True,strokeWidth=2).encode(
+        x=alt.X("quarter:T",axis=alt.Axis(format="%b %y",tickCount=4,labelAngle=0),title="Test quarter"),
+        y=alt.Y("hit_rate:Q",axis=alt.Axis(format=".0%",tickCount=4),scale=alt.Scale(domain=[0,1]),title="Hit rate"),
+        color=alt.Color("strategy:N",scale=alt.Scale(domain=["ML ensemble","Simple momentum"],range=[BLUE,TEAL]),legend=alt.Legend(orient="bottom",title=None)),
+        tooltip=[alt.Tooltip("quarter:T",format="%b %Y"),"strategy:N",alt.Tooltip("hit_rate:Q",format=".1%"),alt.Tooltip("n:Q",title="Selections")]
+    ).properties(height=225)
+    st.altair_chart(chart,use_container_width=True)
+    st.caption(f"Each point pools top-fifth selections from that quarter's held-out starting dates and counts those beating BTC after {used_horizon} days. Not cumulative returns.")
+    st.subheader("How we train and test")
+    st.markdown(f"""**1. Train:** {meta['training_rows']:,} observations from {meta['training_start']} to {meta['training_anchor_end']}. Models learn from actual past returns.
+
+**2. Leave a gap:** Training outcomes finish by {meta['train_labels_end']}, before the test begins. This avoids future-label overlap.
+
+**3. Test:** {meta['holdout_rows']:,} previously unseen observations, starting {meta['holdout_start']} through {meta['holdout_end']}. Compare against simple momentum.
+
+**4. Run live:** Refit on all completed historical labels, then calculate current scores from live returns. Historical holdout results are not recalculated using this refit.""")
+    a,b=st.columns(2);a.metric("Historical altcoins",meta["assets"]);b.metric("Training observations",f"{meta['training_rows']:,}")
+    with st.expander("Full model results and limitations"):
+        st.dataframe(metrics.style.format({"auc":"{:.3f}","balanced_accuracy":"{:.1%}","top20_beat_btc":"{:.1%}","top20_relative_return":"{:+.1%}","top20_absolute_return":"{:+.1%}","universe_beat_btc":"{:.1%}"}),hide_index=True)
+        for w in meta["warnings"]:st.warning(w)
+        st.write("The sample is limited; price data can suffer survivorship and missing-delisted-outcome bias. Training uses historical price returns, not point-in-time fundamentals or news. The test windows overlap, and there is no trading-cost or liquidity simulation. Scores are not calibrated probabilities.")
+        st.markdown("Source: [Coin Metrics Community](https://github.com/coinmetrics/data), CC BY-NC 4.0, noncommercial research.")
+elif page=="More research":
+    st.subheader("Sector and portfolio research")
     x=cycle_snapshot(d);st.write("**Cycle snapshot:** "+x["state"])
-    a,b,c,e=st.columns(4)
-    a.metric("BTC 30d",pct(x["btc30"],1));b.metric("BTC 90d",pct(x["btc90"],1));c.metric("Positive altcoin breadth",percent(x["breadth"]));e.metric("Altcoins beating BTC",percent(x["alt_outperformance"]))
     t=sector_summary(d)
-    if t.relative_coverage.ge(3).any():st.bar_chart(t[t.relative_coverage>=3].set_index("sector").median_relative_90d*100,color="#4B9DFF",y_label="% vs BTC")
-    st.dataframe(t,hide_index=True,column_config={"median_relative_90d":st.column_config.NumberColumn("Median relative 90d",format="percent"),"share_beat_btc":st.column_config.NumberColumn("Beat BTC",format="percent")})
-    st.caption("Rule-based snapshot, not a cycle prediction. Tags are heuristic and may be absent in fallback mode.")
-with modeltab:
-    st.subheader("Real historical out-of-sample validation")
-    a,b,c,e=st.columns(4)
-    a.metric("Historical alt assets",meta["assets"]);b.metric("Training observations",meta["training_rows"]);c.metric("Holdout observations",meta["holdout_rows"]);e.metric("Holdout starts",meta["holdout_start"])
-    st.dataframe(metrics.style.format({"auc":"{:.3f}","balanced_accuracy":"{:.1%}","top20_beat_btc":"{:.1%}","top20_relative_return":"{:+.1%}","top20_absolute_return":"{:+.1%}","universe_beat_btc":"{:.1%}"}),hide_index=True)
-    st.caption(f"Train labels end {meta['train_labels_end']} before first holdout anchor {meta['holdout_start']}. Holdout anchors end {meta['holdout_end']}, final refit uses completed labels through {meta['last_label_date']}. Overlapping horizons are not compounded portfolio returns.")
-    for warning in meta["warnings"]:st.warning(warning)
-    st.markdown("**Training method.** Real Coin Metrics Community PriceUSD history for 51 historical assets including BTC, not selected from today's top 200. Features: trailing log price returns, benchmark returns and relative returns over 7/30/90 days (7/30 fallback). Target: future relative price return greater than zero. Holdout is chronological and purged for forward-label overlap. Models were refit only after holdout diagnostics. Live market quotes are intraday while training prices use UTC reference closes. Historical sample is limited and can suffer survivorship and missing-delisted-outcome bias. Current fundamentals and news are not backfilled into price-model training. No calibrated probabilities, independent confirmation of alpha or realistic execution backtest.")
-    st.markdown("Data: [Coin Metrics Community](https://github.com/coinmetrics/data), CC BY-NC 4.0; derived training panel is only for noncommercial educational use.")
-with porttab:
-    st.subheader("Illustrative research basket")
-    slots=st.slider("Number of research slots",5,30,10);cap=st.slider("Maximum assets per sector",1,10,3)
-    basket,cash=research_basket(d.assign(opportunity_score=d.research_score),slots,cap)
-    st.dataframe(basket,hide_index=True,column_config={"weight":st.column_config.NumberColumn("Illustrative weight",format="percent")})
-    st.caption(f"Unallocated: {cash:.0%}. Equal-weight watchlist illustration, not allocation advice.")
-    if len(basket):
-        shock=st.slider("Common market price shock (%)",-100,100,-30)/100
-        sector=st.selectbox("Additional shock sector",sorted(basket.sector.unique()))
-        additional=st.slider("Additional sector shock (pp)",-100,100,-20)/100
-        st.metric("Hypothetical stressed basket return",pct(basket_scenario(basket,shock,sector,additional)))
-    st.subheader("Verified token unlocks")
-    st.download_button("Unlock CSV template","asset_id,unlock_date,tokens_unlocked,source_url\n","unlock_template.csv","text/csv")
-    event=st.file_uploader("Upload independently verified unlocks",type="csv")
-    if event:
-        try:st.dataframe(unlock_schedule(pd.read_csv(event,dtype={"asset_id":str}),raw,stamp,90),hide_index=True)
-        except Exception as exc:st.error(str(exc))
-    st.caption("No automated unlock provider. Uploaded events are compared with current circulating supply; missing coverage remains unknown.")
-    st.subheader("Macro / securities context")
-    st.download_button("Macro CSV template","date,series,value,source_url\n","macro_template.csv","text/csv")
-    macro=st.file_uploader("Upload sourced macro or securities series",type="csv")
-    if macro:
-        try:
-            m=pd.read_csv(macro)
-            if set(["date","series","value","source_url"])-set(m):raise ValueError("CSV requires date,series,value,source_url")
-            m["date"]=pd.to_datetime(m.date,utc=True,errors="raise").dt.tz_convert(None)
-            m["value"]=pd.to_numeric(m.value,errors="raise")
-            if m.empty or len(m)>100000 or m[["date","series","value","source_url"]].isna().any().any() or (~np.isfinite(m.value)).any() or m.duplicated(["date","series"]).any() or not m.source_url.astype(str).str.startswith("https://").all():raise ValueError("Provide unique date/series rows, finite values and HTTPS source links.")
-            series=st.selectbox("Macro series",sorted(m.series.unique()))
-            m=m[m.series==series].sort_values("date")
-            st.line_chart(m.set_index("date").value,color="#4ED6DE");st.dataframe(m.tail(10),hide_index=True)
-        except Exception as exc:st.error(str(exc))
-    st.caption("Separate macro evidence, not used in the crypto model.")
+    if t.relative_coverage.ge(3).any():
+        q=t[t.relative_coverage>=3].rename(columns={"sector":"Sector","median_relative_90d":"Relative return"})
+        ranked_chart(q,"Sector","Relative return","90d vs BTC",fmt=".0%")
+    st.caption("Sector medians are from the current universe, not historical sector indices.")
+    with st.expander("Illustrative basket and price shocks"):
+        slots=st.slider("Number of research slots",5,30,10);cap=st.slider("Maximum assets per sector",1,10,3)
+        basket,cash=research_basket(d.assign(opportunity_score=d.research_score),slots,cap)
+        st.dataframe(basket,hide_index=True,column_config={"weight":st.column_config.NumberColumn("Illustrative weight",format="percent")})
+        st.caption(f"Unallocated: {cash:.0%}. Equal-weight illustration, not allocation advice.")
+        if len(basket):
+            shock=st.slider("Market price shock (%)",-100,100,-30)/100
+            sector=st.selectbox("Additional shock sector",sorted(basket.sector.unique()))
+            additional=st.slider("Additional sector shock (pp)",-100,100,-20)/100
+            st.metric("Hypothetical stressed basket return",pct(basket_scenario(basket,shock,sector,additional)))
+    with st.expander("Verified token unlocks"):
+        st.download_button("Unlock CSV template","asset_id,unlock_date,tokens_unlocked,source_url\n","unlock_template.csv","text/csv")
+        event=st.file_uploader("Upload independently verified unlocks",type="csv")
+        if event:
+            try:st.dataframe(unlock_schedule(pd.read_csv(event,dtype={"asset_id":str}),raw,stamp,90),hide_index=True)
+            except Exception as exc:st.error(str(exc))
+        st.caption("No automated unlock provider. Uploaded events are compared with current circulating supply; missing coverage remains unknown.")
+    with st.expander("Macro and securities"):
+        st.download_button("Macro CSV template","date,series,value,source_url\n","macro_template.csv","text/csv")
+        macro=st.file_uploader("Upload sourced macro or securities series",type="csv")
+        if macro:
+            try:
+                m=pd.read_csv(macro)
+                if set(["date","series","value","source_url"])-set(m):raise ValueError("CSV requires date,series,value,source_url")
+                m["date"]=pd.to_datetime(m.date,utc=True,errors="raise").dt.tz_convert(None)
+                m["value"]=pd.to_numeric(m.value,errors="raise")
+                if m.empty or len(m)>100000 or m[["date","series","value","source_url"]].isna().any().any() or (~np.isfinite(m.value)).any() or m.duplicated(["date","series"]).any() or not m.source_url.astype(str).str.startswith("https://").all():raise ValueError("Provide unique date/series rows, finite values and HTTPS source links.")
+                series=st.selectbox("Macro series",sorted(m.series.unique()))
+                m=m[m.series==series].sort_values("date")
+                st.line_chart(m.set_index("date").value,color=TEAL)
+            except Exception as exc:st.error(str(exc))
     st.download_button("Download raw market quotes",raw.to_csv(index=False),"raw_market_quotes.csv","text/csv")

@@ -15,6 +15,16 @@ streamlit run app.py
 
 CoinMarketCap's documented keyless listings endpoint is primary. Public endpoints share rate pools; quotes are cached 10 minutes, one bounded 429 backoff, then a clearly labelled independent CoinGecko market universe if CMC remains unavailable. CoinGecko has no matching 90-day return field, so uses the 7/30-day model. If both feeds fail, show failure (or clearly dated prior successful session output), never synthetic data. Missing incomplete or stale quotes remain unranked. Stable/wrapped/pegged exclusion is heuristic and weaker with missing sector tags.
 
+## Mobile-friendly research views
+
+After the scan, choose Market overview, Fundamentals, Technicals, Model testing or More research. Main charts are horizontal with short labels; price and quarterly trend charts have full width.
+
+- Market overview: Bitcoin daily-price trend, current breadth, top eight research leads, compact search and downloadable full table.
+- Fundamentals: market cap, FDV, turnover and token supply; selected asset's direct-ID DefiLlama protocol/chain data; on-demand Coin Metrics network active addresses, transactions and available network fees (30-day averages versus previous 30 days, minimum 24 of 30 observations). Missing data remain unknown. Headlines are presented with source links. Compare up to three assets.
+- Technicals: real daily USD price history, selectable lookback, simple 50/200-day moving averages, simple 14-day RSI, annualised 30-day volatility and 90-day drawdown. Data requested on demand from Coin Metrics Community after an exact reference-code/full-name match; CoinGecko fallback uses a direct source ID or unique exact name + symbol catalog match (verify identity). Data gaps are not forward-filled. These indicators supplement the existing price-return ML model; they are not yet trained features.
+- Model testing: chronological training/test timeline; compact comparison of AUC, top-quintile hit rate and mean relative/absolute outcomes; quarter-by-quarter held-out top-quintile hit rates versus simple momentum, calculated before final refit, not compounded portfolio returns.
+- More research retains sector context, scenario basket, verified unlock uploads and macro context.
+
 ## Real historical machine learning
 
 Bundled noncommercial derived training panel is built from Coin Metrics Community daily **PriceUSD** data for 51 predefined historical assets including Bitcoin (2017–2026). Includes older and distressed assets, not merely today's top 200. Exact sample and raw coverage in `training_provenance.json`. Training features and label definitions in `live_model.py`; recreate with `build_training.py` from individually verified provider JSON files. The panel stores derived log returns and forward outcome rows; no raw vendor prices or API credentials.
@@ -47,6 +57,6 @@ Market regime and sector cross sections, deterministic research-basket shocks, u
 
 ## Tests
 
-`python -m unittest -v test_model.py test_research.py test_live_scan.py test_ui.py`
+`python -m unittest -v test_model.py test_research.py test_live_scan.py test_mobile_history.py test_ui.py`
 
 Offline fixture data is used only for tests, not as app data. Actual historical models use the bundled real-derived dataset. Educational project; not financial advice or a guarantee of any investment opportunity.
