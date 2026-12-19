@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+.pytest_cache/
+market_snapshots/
+*.xlsx
+archive_cache/
+history.csv
