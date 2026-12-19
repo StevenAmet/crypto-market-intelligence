@@ -2,7 +2,7 @@ import unittest,pandas as pd,numpy as np
 from unittest.mock import patch
 from data import demo_market
 from live_model import train,load_training,live_features
-from live_scan import score_snapshot,attach_evidence,match_news,markets,validate_market
+from scan_pipeline_v3 import score_snapshot,attach_evidence,match_news,markets,validate_market
 def fixture():
     d=demo_market().copy()
     d.loc[d.asset_id=="DEMO-BTC",["asset_id","name","symbol"]]=["1","Bitcoin","BTC"]
@@ -29,11 +29,11 @@ class Live(unittest.TestCase):
         m=match_news(d,n,now)
         self.assertEqual(m[m.asset_id=="1958"].url.tolist(),["https://example.com/1"])
     def test_no_fake_fallback(self):
-        with patch("live_scan.fetch_market",side_effect=RuntimeError("unavailable")),patch("live_scan.gecko_market",side_effect=RuntimeError("unavailable")):
+        with patch("scan_pipeline_v3.fetch_market",side_effect=RuntimeError("unavailable")),patch("scan_pipeline_v3.gecko_market",side_effect=RuntimeError("unavailable")):
             with self.assertRaises(RuntimeError):markets()
     def test_fallback(self):
         d=fixture();d["source"]="CoinGecko (fallback)";d.loc[d.asset_id=="1","asset_id"]="cg:bitcoin";d["ret_90d"]=np.nan
-        with patch("live_scan.fetch_market",side_effect=RuntimeError("unavailable")),patch("live_scan.gecko_market",return_value=d):
+        with patch("scan_pipeline_v3.fetch_market",side_effect=RuntimeError("unavailable")),patch("scan_pipeline_v3.gecko_market",return_value=d):
             fetched,notices=markets();self.assertEqual(fetched.source.iloc[0],"CoinGecko (fallback)");self.assertTrue(notices)
         models,_,_=train(30,365)
         r=score_snapshot(d,models,30);self.assertGreater(r.ml_score.notna().sum(),150)

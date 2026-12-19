@@ -7,7 +7,7 @@ from test_live_scan import fixture
 import pandas as pd
 class TestUI(unittest.TestCase):
     def test_one_click_workflow(self):
-        with patch("live_scan.markets",return_value=(fixture(),[])),patch("live_scan.enrich",return_value=({},[])),patch("live_scan.targeted_news",return_value=(pd.DataFrame(),[])):
+        with patch("scan_pipeline_v3.markets",return_value=(fixture(),[])),patch("scan_pipeline_v3.enrich",return_value=({},[])),patch("scan_pipeline_v3.targeted_news",return_value=(pd.DataFrame(),[])):
             at=AppTest.from_file(str(Path(__file__).with_name("app.py")),default_timeout=70).run()
             self.assertFalse(at.exception)
             self.assertEqual(at.button[0].label,"Run live AI market scan")

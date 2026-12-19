@@ -2,8 +2,8 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 from live_model import train,MODEL_NAMES
-from live_scan import markets,enrich,score_snapshot,attach_evidence,targeted_news
-from research import cycle_snapshot,sector_summary,unlock_schedule,research_basket,basket_scenario
+from scan_pipeline_v3 import markets,enrich,score_snapshot,attach_evidence,targeted_news
+from scan_research_v3 import cycle_snapshot,sector_summary,unlock_schedule,research_basket,basket_scenario
 
 st.set_page_config(page_title="AI Crypto Market Intelligence",page_icon="📊",layout="wide")
 st.markdown("""
