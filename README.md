@@ -1,8 +1,10 @@
 # AI Crypto Market Intelligence
 
+**Live dashboard:** https://crypto-market-intelligence-sa.streamlit.app/
+
 **Steven Amet** | Python · Streamlit · scikit-learn · Free public research data
 
-A live long-horizon cryptocurrency opportunity research platform. Press **Run live AI market scan**: fetch the current top 200, train/load three real-history classifiers and calculate current market, supply/liquidity and technical evidence, then retrieve source-linked DeFi and recent news evidence. No fictional assets are served by the app. No orders, accounts, API credentials or paid services.
+A live long-horizon cryptocurrency opportunity research platform. Press **Run live AI market scan**: fetch the current top 200, train/load logistic regression, gradient boosting and neural network ensembles with real historical technical and on-chain data, calculate market and supply/liquidity evidence, then retrieve source-linked DeFi and recent news evidence. No fictional assets are served by the app. No orders, accounts, API credentials or paid services.
 
 ## Deploy and run
 
@@ -21,11 +23,43 @@ After the scan, choose Market overview, Fundamentals, Technicals, Model testing 
 
 - Market overview: Bitcoin daily-price trend, current breadth, top eight research leads, compact search and downloadable full table.
 - Fundamentals: market cap, FDV, turnover and token supply; selected asset's direct-ID DefiLlama protocol/chain data; on-demand Coin Metrics network active addresses, transactions and available network fees (30-day averages versus previous 30 days, minimum 24 of 30 observations). Missing data remain unknown. Headlines are presented with source links. Compare up to three assets.
-- Technicals: real daily USD price history, selectable lookback, simple 50/200-day moving averages, simple 14-day RSI, annualised 30-day volatility and 90-day drawdown. Data requested on demand from Coin Metrics Community after an exact reference-code/full-name match; CoinGecko fallback uses a direct source ID or unique exact name + symbol catalog match (verify identity). Data gaps are not forward-filled. These indicators supplement the existing price-return ML model; they are not yet trained features.
-- Model testing: chronological training/test timeline; compact comparison of AUC, top-quintile hit rate and mean relative/absolute outcomes; quarter-by-quarter held-out top-quintile hit rates versus simple momentum, calculated before final refit, not compounded portfolio returns.
+- Technicals: real daily USD price history, selectable lookback, simple 50/200-day moving averages, simple 14-day RSI, annualised 30-day volatility and 90-day drawdown. Data requested on demand from Coin Metrics Community after an exact reference-code/full-name match; CoinGecko fallback uses a direct source ID or unique exact name + symbol catalog match (verify identity). Data gaps are not forward-filled. The same indicators are now trained features of the multifactor model.
+- Model testing: chronological training/test timeline; matched-sample comparison of returns-only, technical-only, combined fundamental/technical AI and momentum using AUC, top-quintile hit rate and mean relative/absolute outcomes; quarter-by-quarter held-out top-quintile hit rates versus simple momentum, calculated before final refit, not compounded portfolio returns.
 - More research retains sector context, scenario basket, verified unlock uploads and macro context.
 
-## Real historical machine learning
+## Multifactor AI (V5)
+
+The new training panel contains **106 altcoins with technical history and 48 with activity history**, plus the BTC benchmark. 7,544 monthly labeled observations (3,925 with core activity features before horizon-specific filtering), covering daily records from 2017 through 18 December 2026. Data are from Coin Metrics Community; the compressed derived panel is split across versioned text files for deployment. `multifactor_provenance.json` lists each asset, metric availability, data dates, and panel coverage. The historical sample is a fixed research universe including older/distressed and newer assets, not a reconstruction of historical top-200 membership.
+
+### Features
+
+| Group | Inputs |
+|---|---|
+| Returns | Trailing 7/30/90-day log returns, BTC returns, BTC-relative returns |
+| Technicals | Distance from 50/200-day moving averages, 14-day simple RSI, annualised 30-day volatility, 90-day drawdown |
+| Required network fundamentals | Log growth in 30-day average active addresses and transactions versus preceding 30 days (at least 24 observations per window) |
+| Optional fundamentals | 90-day circulating supply growth; log market cap per 30-day average active address versus its preceding 180-day median |
+
+Network observations are lagged one day before the feature anchor. Technicals use completed historical daily closes and require complete price indicator windows. No forward-filling price gaps; both activity-growth inputs required for combined AI; optional inputs use train-only median imputation with missingness indicators. Active addresses are not people; transactions and valuation ratios have different meanings across chains, and circulating supply growth does not represent maximum dilution. Valuation below an asset's own historical ratio is not intrinsic undervaluation.
+
+### Validation and live inference
+
+- 180/365-day forward BTC-relative classification; same date split and strictly purged label windows. Feature calculations are trailing and shared between training and live inference.
+- Compare returns-only, technical-only, combined AI (three independently fitted algorithms, equal-weight ensemble), and 90-day momentum on identical network-covered test observations. A separate technical-only model is trained and evaluated on the broader price-history universe.
+- AUC, top-20% hit rate, mean USD/BTC-relative return and quarterly holdout hit rates. Full-data refit only after measurement.
+- Example 365-day holdout from the committed panel (results may vary slightly by library version): network-covered cohort 1,129 observations, 44 assets; returns-only AUC 0.501, technical 0.579, combined 0.535, momentum 0.541. Combined hit rate 18.8% versus momentum 20.9%. Broader technical model AUC 0.576 versus 0.550 momentum; hit rate 20.4% versus 16.4%. This is evidence for more research, not a profitable strategy; the same broader technical model did not beat momentum at 180 days.
+- Live: one batch-based free Coin Metrics catalog and daily-data request workflow (cached six hours), exact CM code + name matches only, common recent completed BTC date. Technical and combined scores are separate ranks and not calibrated probabilities. All other eligible listings retain the returns/liquidity/supply snapshot research screen. Optional evidence screens distinguish growing adoption, technical recovery, declining activity with price strength, and valuation ratio below own history.
+- Recent public news and current DeFi/fee metrics remain **separate research evidence**, not historically trained inputs. Current network labels require actual observed activity, not missing-data speculation.
+- Scope limitations: retrospective historical data may be revised, not point-in-time release vintages; biased sample and missing delisted outcomes; overlapping horizons; no fees/slippage, portfolio compounding or calibration. No proof of causal signals or future alpha.
+
+To rebuild from source (free coverage may change; committed panel is the tested snapshot):
+
+```bash
+python collect_multifactor_v5.py ./cm-history
+python build_multifactor_v5.py ./cm-history
+```
+
+## Original returns-only model (coverage fallback)
 
 Bundled noncommercial derived training panel is built from Coin Metrics Community daily **PriceUSD** data for 51 predefined historical assets including Bitcoin (2017–2026). Includes older and distressed assets, not merely today's top 200. Exact sample and raw coverage in `training_provenance.json`. Training features and label definitions in `live_model.py`; recreate with `build_training.py` from individually verified provider JSON files. The panel stores derived log returns and forward outcome rows; no raw vendor prices or API credentials.
 
@@ -44,7 +78,7 @@ Each asset displays model outputs and reasons, live returns, market cap, volume,
 
 Public RSS sources: Cointelegraph, CoinDesk, Ethereum Foundation, Decrypt, The Block, CryptoSlate, Bitcoin Magazine. In addition, a best-effort public Google News RSS title/link search for five leading research names runs automatically, with an optional 30-day search for any selected asset. All results are filtered to a 30-day date window; source feeds may only include the latest subset, search can be unavailable or noisy, and exact-name/alias matches are not verified asset relevance. No article-body scraping, AI hallucinated summaries, sentiment claims or numerical news weight without a historical validation dataset. Read original sources for context.
 
-Market regime and sector cross sections, deterministic research-basket shocks, upload verified unlock schedules and macro/securities series. These are separate research context, not validated signals. Further research: point-in-time token fundamentals and catalysts, richer price technicals, systematic walk-forward evaluation, actual transaction-cost and delisting-aware portfolio backtests.
+Market regime and sector cross sections, deterministic research-basket shocks, upload verified unlock schedules and macro/securities series. These are separate research context, not validated signals. Further research: archival point-in-time token fundamentals and catalysts, systematic walk-forward evaluation, actual transaction-cost and delisting-aware portfolio backtests.
 
 ## Data attribution and limitations
 
@@ -57,6 +91,6 @@ Market regime and sector cross sections, deterministic research-basket shocks, u
 
 ## Tests
 
-`python -m unittest -v test_model.py test_research.py test_live_scan.py test_mobile_history.py test_ui.py`
+`python -m unittest -v test_model.py test_research.py test_live_scan.py test_mobile_history.py test_multifactor.py test_ui.py`
 
 Offline fixture data is used only for tests, not as app data. Actual historical models use the bundled real-derived dataset. Educational project; not financial advice or a guarantee of any investment opportunity.

@@ -1,0 +1,906 @@
+{
+  "source": "Coin Metrics Community API, CC BY-NC 4.0",
+  "endpoint": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics",
+  "metrics": [
+    "PriceUSD",
+    "AdrActCnt",
+    "TxCnt",
+    "CapMrktCurUSD",
+    "SplyCur"
+  ],
+  "assets": [
+    "1inch",
+    "aave",
+    "ada",
+    "algo",
+    "apt",
+    "arb",
+    "atom",
+    "avax",
+    "axs",
+    "bal",
+    "bat",
+    "bch",
+    "bnb",
+    "bsv",
+    "btc",
+    "cake",
+    "cel",
+    "chz",
+    "comp",
+    "cro",
+    "crv",
+    "dash",
+    "dcr",
+    "dgb",
+    "doge",
+    "dot",
+    "dydx",
+    "egld",
+    "ena",
+    "enj",
+    "eos",
+    "etc",
+    "eth",
+    "fet",
+    "fil",
+    "flow",
+    "ftt",
+    "gala",
+    "gno",
+    "grt",
+    "hbar",
+    "hnt",
+    "icp",
+    "icx",
+    "imx",
+    "inj",
+    "jto",
+    "jup",
+    "kas",
+    "kava",
+    "knc",
+    "ldo",
+    "link",
+    "lpt",
+    "lsk",
+    "ltc",
+    "luna",
+    "mana",
+    "manta",
+    "matic",
+    "mina",
+    "mkr",
+    "near",
+    "neo",
+    "omg",
+    "ondo",
+    "ont",
+    "op",
+    "pepe",
+    "pol",
+    "pyth",
+    "qnt",
+    "qtum",
+    "ren",
+    "render",
+    "rune",
+    "sand",
+    "sc",
+    "sei",
+    "shib",
+    "snx",
+    "sol",
+    "srm",
+    "strk",
+    "stx",
+    "sui",
+    "sushi",
+    "theta",
+    "tia",
+    "trx",
+    "uma",
+    "uni",
+    "vet",
+    "waves",
+    "wif",
+    "xem",
+    "xlm",
+    "xmr",
+    "xrp",
+    "xtz",
+    "xvg",
+    "yfi",
+    "zec",
+    "zen",
+    "zeta",
+    "zil",
+    "zrx"
+  ],
+  "technical_assets": 106,
+  "adoption_assets": 48,
+  "daily_rows": 278415,
+  "panel_rows": 7544,
+  "adoption_rows": 3925,
+  "first_day": "2017-01-01",
+  "last_day": "2026-12-18",
+  "first_anchor": "2017-07-31",
+  "last_anchor": "2026-05-31",
+  "feature_coverage": {
+    "mom7": 7544,
+    "btc7": 7544,
+    "rel7": 7544,
+    "mom30": 7544,
+    "btc30": 7544,
+    "rel30": 7544,
+    "mom90": 7544,
+    "btc90": 7544,
+    "rel90": 7544,
+    "ma50_gap": 7544,
+    "ma200_gap": 7544,
+    "rsi14": 7544,
+    "vol30": 7544,
+    "drawdown90": 7544,
+    "address_growth": 3925,
+    "tx_growth": 4057,
+    "supply_growth": 3876,
+    "valuation_gap": 3750
+  },
+  "files": [
+    "multifactor_panel_00.b64",
+    "multifactor_panel_01.b64",
+    "multifactor_panel_02.b64",
+    "multifactor_panel_03.b64"
+  ],
+  "asset_coverage": {
+    "1inch": {
+      "PriceUSD": 2184,
+      "AdrActCnt": 2187,
+      "TxCnt": 2187,
+      "CapMrktCurUSD": 2184,
+      "SplyCur": 2187
+    },
+    "aave": {
+      "PriceUSD": 2261,
+      "AdrActCnt": 2277,
+      "TxCnt": 2277,
+      "CapMrktCurUSD": 2261,
+      "SplyCur": 2269
+    },
+    "ada": {
+      "PriceUSD": 3305,
+      "AdrActCnt": 3374,
+      "TxCnt": 3374,
+      "CapMrktCurUSD": 3305,
+      "SplyCur": 3374
+    },
+    "algo": {
+      "PriceUSD": 2737,
+      "AdrActCnt": 2748,
+      "TxCnt": 2748,
+      "CapMrktCurUSD": 2737,
+      "SplyCur": 2748
+    },
+    "apt": {
+      "PriceUSD": 1528,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "arb": {
+      "PriceUSD": 1367,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "atom": {
+      "PriceUSD": 2797,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "avax": {
+      "PriceUSD": 2278,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "axs": {
+      "PriceUSD": 2235,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "bal": {
+      "PriceUSD": 2368,
+      "AdrActCnt": 2373,
+      "TxCnt": 2373,
+      "CapMrktCurUSD": 2368,
+      "SplyCur": 2373
+    },
+    "bat": {
+      "PriceUSD": 3361,
+      "AdrActCnt": 3491,
+      "TxCnt": 3491,
+      "CapMrktCurUSD": 3361,
+      "SplyCur": 3491
+    },
+    "bch": {
+      "PriceUSD": 3427,
+      "AdrActCnt": 3427,
+      "TxCnt": 3427,
+      "CapMrktCurUSD": 3427,
+      "SplyCur": 3427
+    },
+    "bnb": {
+      "PriceUSD": 3444,
+      "AdrActCnt": 657,
+      "TxCnt": 657,
+      "CapMrktCurUSD": 647,
+      "SplyCur": 657
+    },
+    "bsv": {
+      "PriceUSD": 2956,
+      "AdrActCnt": 1727,
+      "TxCnt": 1727,
+      "CapMrktCurUSD": 1724,
+      "SplyCur": 1724
+    },
+    "btc": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "cake": {
+      "PriceUSD": 2129,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "cel": {
+      "PriceUSD": 2746,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "chz": {
+      "PriceUSD": 2660,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "comp": {
+      "PriceUSD": 2375,
+      "AdrActCnt": 2481,
+      "TxCnt": 2481,
+      "CapMrktCurUSD": 2375,
+      "SplyCur": 2481
+    },
+    "cro": {
+      "PriceUSD": 2831,
+      "AdrActCnt": 2957,
+      "TxCnt": 2957,
+      "CapMrktCurUSD": 2831,
+      "SplyCur": 2957
+    },
+    "crv": {
+      "PriceUSD": 2317,
+      "AdrActCnt": 2320,
+      "TxCnt": 2320,
+      "CapMrktCurUSD": 2317,
+      "SplyCur": 2320
+    },
+    "dash": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "dcr": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "dgb": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "doge": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "dot": {
+      "PriceUSD": 2312,
+      "AdrActCnt": 739,
+      "TxCnt": 739,
+      "CapMrktCurUSD": 653,
+      "SplyCur": 739
+    },
+    "dydx": {
+      "PriceUSD": 1927,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "egld": {
+      "PriceUSD": 2297,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "ena": {
+      "PriceUSD": 975,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "enj": {
+      "PriceUSD": 3334,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "eos": {
+      "PriceUSD": 2957,
+      "AdrActCnt": 3115,
+      "TxCnt": 3115,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "etc": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "eth": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "fet": {
+      "PriceUSD": 2850,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "fil": {
+      "PriceUSD": 2255,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "flow": {
+      "PriceUSD": 2138,
+      "AdrActCnt": 0,
+      "TxCnt": 997,
+      "CapMrktCurUSD": 885,
+      "SplyCur": 885
+    },
+    "ftt": {
+      "PriceUSD": 2678,
+      "AdrActCnt": 2799,
+      "TxCnt": 2799,
+      "CapMrktCurUSD": 2678,
+      "SplyCur": 2799
+    },
+    "gala": {
+      "PriceUSD": 1954,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "gno": {
+      "PriceUSD": 3518,
+      "AdrActCnt": 3532,
+      "TxCnt": 3532,
+      "CapMrktCurUSD": 3518,
+      "SplyCur": 3532
+    },
+    "grt": {
+      "PriceUSD": 2192,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "hbar": {
+      "PriceUSD": 2649,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "hnt": {
+      "PriceUSD": 2314,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "icp": {
+      "PriceUSD": 2048,
+      "AdrActCnt": 2053,
+      "TxCnt": 2053,
+      "CapMrktCurUSD": 2048,
+      "SplyCur": 2053
+    },
+    "icx": {
+      "PriceUSD": 3374,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "imx": {
+      "PriceUSD": 1869,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "inj": {
+      "PriceUSD": 2249,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "jto": {
+      "PriceUSD": 1108,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "jup": {
+      "PriceUSD": 1053,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "kas": {
+      "PriceUSD": 1527,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "kava": {
+      "PriceUSD": 2611,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "knc": {
+      "PriceUSD": 3370,
+      "AdrActCnt": 3385,
+      "TxCnt": 3385,
+      "CapMrktCurUSD": 3370,
+      "SplyCur": 3385
+    },
+    "ldo": {
+      "PriceUSD": 1925,
+      "AdrActCnt": 2193,
+      "TxCnt": 2193,
+      "CapMrktCurUSD": 1925,
+      "SplyCur": 2193
+    },
+    "link": {
+      "PriceUSD": 3368,
+      "AdrActCnt": 3381,
+      "TxCnt": 3381,
+      "CapMrktCurUSD": 3368,
+      "SplyCur": 3381
+    },
+    "lpt": {
+      "PriceUSD": 2921,
+      "AdrActCnt": 3149,
+      "TxCnt": 3149,
+      "CapMrktCurUSD": 2915,
+      "SplyCur": 3149
+    },
+    "lsk": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "ltc": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "luna": {
+      "PriceUSD": 2490,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "mana": {
+      "PriceUSD": 3403,
+      "AdrActCnt": 3413,
+      "TxCnt": 3413,
+      "CapMrktCurUSD": 3403,
+      "SplyCur": 3413
+    },
+    "manta": {
+      "PriceUSD": 1066,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "matic": {
+      "PriceUSD": 2315,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "mina": {
+      "PriceUSD": 2027,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "mkr": {
+      "PriceUSD": 3012,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3012,
+      "SplyCur": 3639
+    },
+    "near": {
+      "PriceUSD": 2256,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "neo": {
+      "PriceUSD": 3444,
+      "AdrActCnt": 3225,
+      "TxCnt": 3225,
+      "CapMrktCurUSD": 3030,
+      "SplyCur": 3225
+    },
+    "omg": {
+      "PriceUSD": 3444,
+      "AdrActCnt": 3454,
+      "TxCnt": 3454,
+      "CapMrktCurUSD": 3444,
+      "SplyCur": 3454
+    },
+    "ondo": {
+      "PriceUSD": 1066,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "ont": {
+      "PriceUSD": 3207,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "op": {
+      "PriceUSD": 1641,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "pepe": {
+      "PriceUSD": 1220,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "pol": {
+      "PriceUSD": 1151,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "pyth": {
+      "PriceUSD": 1125,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "qnt": {
+      "PriceUSD": 2835,
+      "AdrActCnt": 3179,
+      "TxCnt": 3179,
+      "CapMrktCurUSD": 2835,
+      "SplyCur": 3179
+    },
+    "qtum": {
+      "PriceUSD": 3431,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "ren": {
+      "PriceUSD": 2934,
+      "AdrActCnt": 3275,
+      "TxCnt": 3275,
+      "CapMrktCurUSD": 2934,
+      "SplyCur": 3275
+    },
+    "render": {
+      "PriceUSD": 915,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "rune": {
+      "PriceUSD": 2041,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "sand": {
+      "PriceUSD": 2317,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "sc": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "sei": {
+      "PriceUSD": 1220,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "shib": {
+      "PriceUSD": 2048,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "snx": {
+      "PriceUSD": 2445,
+      "AdrActCnt": 3205,
+      "TxCnt": 3205,
+      "CapMrktCurUSD": 2445,
+      "SplyCur": 3205
+    },
+    "sol": {
+      "PriceUSD": 2444,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "srm": {
+      "PriceUSD": 2321,
+      "AdrActCnt": 2332,
+      "TxCnt": 2332,
+      "CapMrktCurUSD": 2321,
+      "SplyCur": 2332
+    },
+    "strk": {
+      "PriceUSD": 1494,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "stx": {
+      "PriceUSD": 2605,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "sui": {
+      "PriceUSD": 1220,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "sushi": {
+      "PriceUSD": 2300,
+      "AdrActCnt": 2306,
+      "TxCnt": 2306,
+      "CapMrktCurUSD": 2300,
+      "SplyCur": 2304
+    },
+    "theta": {
+      "PriceUSD": 3258,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "tia": {
+      "PriceUSD": 1145,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "trx": {
+      "PriceUSD": 3099,
+      "AdrActCnt": 3099,
+      "TxCnt": 3099,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "uma": {
+      "PriceUSD": 2293,
+      "AdrActCnt": 2536,
+      "TxCnt": 2536,
+      "CapMrktCurUSD": 2293,
+      "SplyCur": 2536
+    },
+    "uni": {
+      "PriceUSD": 2283,
+      "AdrActCnt": 2287,
+      "TxCnt": 2287,
+      "CapMrktCurUSD": 2283,
+      "SplyCur": 2287
+    },
+    "vet": {
+      "PriceUSD": 3080,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "waves": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "wif": {
+      "PriceUSD": 1096,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "xem": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "xlm": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "xmr": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 0,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "xrp": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "xtz": {
+      "PriceUSD": 3094,
+      "AdrActCnt": 1400,
+      "TxCnt": 1400,
+      "CapMrktCurUSD": 1399,
+      "SplyCur": 1399
+    },
+    "xvg": {
+      "PriceUSD": 3367,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3367,
+      "SplyCur": 3639
+    },
+    "yfi": {
+      "PriceUSD": 2338,
+      "AdrActCnt": 2346,
+      "TxCnt": 2346,
+      "CapMrktCurUSD": 2338,
+      "SplyCur": 2346
+    },
+    "zec": {
+      "PriceUSD": 3639,
+      "AdrActCnt": 3639,
+      "TxCnt": 3639,
+      "CapMrktCurUSD": 3639,
+      "SplyCur": 3639
+    },
+    "zen": {
+      "PriceUSD": 2737,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "zeta": {
+      "PriceUSD": 996,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "zil": {
+      "PriceUSD": 3248,
+      "AdrActCnt": 0,
+      "TxCnt": 0,
+      "CapMrktCurUSD": 0,
+      "SplyCur": 0
+    },
+    "zrx": {
+      "PriceUSD": 3417,
+      "AdrActCnt": 3417,
+      "TxCnt": 3417,
+      "CapMrktCurUSD": 3417,
+      "SplyCur": 3417
+    }
+  }
+}

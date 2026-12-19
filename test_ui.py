@@ -4,6 +4,7 @@ from unittest.mock import patch
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
 from test_live_scan import fixture
+from multifactor_v5 import load_panel,FULL_COLS
 import pandas as pd
 import numpy as np
 class TestUI(unittest.TestCase):
@@ -15,16 +16,21 @@ class TestUI(unittest.TestCase):
         am={"end":str(net.index.max().date()),"metrics":{k:{"mean":float(net[k].mean()),"change":.1,"days":30} for k in net}}
         p=pd.DataFrame([{"asset_id":"1958","protocol":"Fixture","protocol_tvl_usd":1000,"fees_30d_usd":10,"revenue_30d_usd":5,"tvl_change_7d_pct":4,"website":"https://example.com"}])
         c=pd.DataFrame([{"asset_id":"1958","chain_tvl_usd":1000}])
-        with patch("scan_pipeline_v3.markets",return_value=(fixture(),[])),patch("scan_pipeline_v3.enrich",return_value=({"protocol":p,"chains":c},[])),patch("scan_pipeline_v3.targeted_news",return_value=(pd.DataFrame(),[])),patch("mobile_history_v4.history",return_value=(hist,src,[])),patch("mobile_history_v4.network_activity",return_value=(net,am,[])):
+        live=load_panel().dropna(subset=["address_growth","tx_growth"]).query("asset == 'trx'").tail(1)[FULL_COLS].copy()
+        live["asset_id"]="1958";live["cm_asset"]="trx";live["feature_date"]=pd.Timestamp("2026-12-18")
+        with patch("multifactor_feed_v5.collect_live",return_value=(live,{"anchor":"2026-12-18","notices":[]})),patch("scan_pipeline_v3.markets",return_value=(fixture(),[])),patch("scan_pipeline_v3.enrich",return_value=({"protocol":p,"chains":c},[])),patch("scan_pipeline_v3.targeted_news",return_value=(pd.DataFrame(),[])),patch("mobile_history_v4.history",return_value=(hist,src,[])),patch("mobile_history_v4.network_activity",return_value=(net,am,[])):
             at=AppTest.from_file(str(Path(__file__).with_name("app.py")),default_timeout=70).run()
             self.assertFalse(at.exception)
             self.assertEqual(at.button[0].label,"Run live AI market scan")
             at.button[0].click().run()
             self.assertFalse(at.exception,[e.value for e in at.exception])
             self.assertFalse(at.error,[e.value for e in at.error])
+            self.assertTrue(any(m.label=="Combined AI coverage" and m.value=="1" for m in at.metric))
             for page in ["Fundamentals","Technicals","Model testing","More research","Market overview"]:
                 at.selectbox(key="research_view").set_value(page).run()
                 self.assertFalse(at.exception,[e.value for e in at.exception])
                 self.assertFalse(at.error,[e.value for e in at.error])
                 self.assertGreaterEqual(len(at.metric),1 if page!="More research" else 0)
+                if page=="Model testing":self.assertTrue(any(m.label=="Combined AI AUC" for m in at.metric))
+                if page=="Fundamentals":self.assertTrue(any(m.label=="Combined AI score" for m in at.metric))
 if __name__=="__main__":unittest.main()

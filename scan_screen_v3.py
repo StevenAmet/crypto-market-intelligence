@@ -10,7 +10,7 @@ def rank_market(d,min_volume=1e6,window=90):
     tags=d.tags.str.lower()
     # Tag-based filter; imperfect coverage, user must review assets.
     excluded=tags.str.contains(r"stablecoin|wrapped-token|wrapped-asset|liquid-staking|asset-backed|tokenized-stock",regex=True)
-    stable=["USDT","USDC","DAI","USDE","USD1","FDUSD","USDS","TUSD","PYUSD","USDD","USDP","WBTC","WETH","STETH","WSTETH"]
+    stable=["USDT","USDC","DAI","USDE","USD1","FDUSD","USDS","TUSD","PYUSD","USDD","USDP","WBTC","WETH","STETH","WSTETH","XAUT","PAXG","USDE","USDY","USYC","EURC","PYUSD","USDT0","USDF","USDX","USX","USDG","SUSDE","BUIDL","USDM","TETH","CBBTC","LBTC","RETH","WEETH","WSTETH"]
     excluded |= d.symbol.str.upper().isin(stable)
     # Fallback listings may not have tags, so additionally catch identifiable names.
     excluded |= d.name.fillna("").str.contains(r"\b(?:stablecoin|wrapped|liquid staked|staked ether|tokenized stock)\b",case=False,regex=True)
