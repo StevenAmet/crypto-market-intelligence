@@ -1,18 +1,19 @@
-"""Offline smoke checks using fictional demo data only."""
+"""Offline smoke tests with mocked provider responses. Fictional fixtures are never served in app."""
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
+from test_live_scan import fixture
+import pandas as pd
 class TestUI(unittest.TestCase):
-    def test_workflows(self):
-        at=AppTest.from_file(str(Path(__file__).with_name("app.py")),default_timeout=70).run()
-        self.assertFalse(at.exception)
-        self.assertEqual(at.metric[0].value,"200")
-        for page in ["Asset research","Market cycles & sectors","Catalysts & news","Portfolio scenarios","Data & methodology","ML model lab"]:
-            at.radio[0].set_value(page).run()
-            self.assertFalse(at.exception,page)
-        at.button[0].click().run()
-        self.assertFalse(at.exception)
-        self.assertFalse(at.error,[x.value for x in at.error])
-        self.assertGreaterEqual(len(at.dataframe),2)
-        print("All seven Streamlit sections and synthetic ML evaluation passed.")
+    def test_one_click_workflow(self):
+        with patch("live_scan.markets",return_value=(fixture(),[])),patch("live_scan.enrich",return_value=({},[])),patch("live_scan.targeted_news",return_value=(pd.DataFrame(),[])):
+            at=AppTest.from_file(str(Path(__file__).with_name("app.py")),default_timeout=70).run()
+            self.assertFalse(at.exception)
+            self.assertEqual(at.button[0].label,"Run live AI market scan")
+            at.button[0].click().run()
+            self.assertFalse(at.exception,[e.value for e in at.exception])
+            self.assertFalse(at.error,[e.value for e in at.error])
+            self.assertEqual(at.metric[0].value,"200")
+            self.assertGreaterEqual(len(at.dataframe),4)
 if __name__=="__main__":unittest.main()

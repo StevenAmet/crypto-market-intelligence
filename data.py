@@ -51,12 +51,13 @@ def clean_market(frame):
     d["tags"]=d.tags.fillna("").astype(str)
     return d
 
-def chain_fundamentals():
+def chain_fundamentals(provider="cmc"):
     """Only direct provider-supplied CMC IDs, no fuzzy symbol joins."""
     rows=[]
     for x in get_json(LLAMA):
-        if x.get("cmcId") is not None:
-            rows.append({"asset_id":str(x["cmcId"]),"chain":x.get("name"),"chain_tvl_usd":x.get("tvl")})
+        key="cmcId" if provider=="cmc" else "gecko_id"
+        if x.get(key) is not None:
+            rows.append({"asset_id":str(x[key]) if provider=="cmc" else "cg:"+str(x[key]),"chain":x.get("name"),"chain_tvl_usd":x.get("tvl")})
     d=pd.DataFrame(rows,columns=["asset_id","chain","chain_tvl_usd"])
     # Do not sum TVL for multiple chains sharing a token.
     d=d[~d.asset_id.duplicated(keep=False)].copy()
@@ -87,18 +88,19 @@ def demo_history():
         rows.append(pd.DataFrame({"date":dates,"asset_id":f"DEMO-{i:03d}","close":10*np.exp(np.cumsum(x))}))
     return pd.concat(rows,ignore_index=True)
 
-def protocol_fundamentals():
+def protocol_fundamentals(provider="cmc"):
     """Fetch free protocol TVL, 30-day fees and revenue, with exact provider IDs.
     Rows are protocols, not assets. Never sum multiple protocols mapped to one token.
     """
     base="https://api.llama.fi"
     protocols=get_json(base+"/protocols")
-    p=pd.DataFrame([{"asset_id":str(x["cmcId"]),"protocol_id":str(x["id"]),
+    key="cmcId" if provider=="cmc" else "gecko_id"
+    p=pd.DataFrame([{"asset_id":str(x[key]) if provider=="cmc" else "cg:"+str(x[key]),"protocol_id":str(x["id"]),
                      "protocol":x.get("name"),"category":x.get("category"),"protocol_tvl_usd":x.get("tvl"),
                      "tvl_change_7d_pct":x.get("change_7d"),"website":x.get("url"),
                      "methodology":x.get("methodology")} for x in protocols
-                    if x.get("cmcId") is not None and x.get("id") is not None])
-    if p.empty: raise ValueError("No direct CMC ID mappings in protocol feed.")
+                    if x.get(key) is not None and x.get("id") is not None])
+    if p.empty: raise ValueError("No direct selected-provider ID mappings in protocol feed.")
     p=p[~p.protocol_id.duplicated(keep=False)].copy()
     notices=[]
     for kind,col in [("dailyFees","fees_30d_usd"),("dailyRevenue","revenue_30d_usd")]:

@@ -28,13 +28,13 @@ def sector_for(tags):
 def add_sectors(scored):
     d = scored.copy()
     d["sector"] = d.tags.map(sector_for)
-    d.loc[d.asset_id.isin(["1","DEMO-BTC"]), "sector"] = "Bitcoin"
+    d.loc[d.asset_id.isin(["1","DEMO-BTC","cg:bitcoin"]), "sector"] = "Bitcoin"
     return d
 
 def cycle_snapshot(scored):
     """Snapshot rule, not forecast or true historical regime model."""
-    d = scored[scored.eligible & ~scored.asset_id.isin(["1","DEMO-BTC"])]
-    b = scored[scored.asset_id.isin(["1","DEMO-BTC"])]
+    d = scored[scored.eligible & ~scored.asset_id.isin(["1","DEMO-BTC","cg:bitcoin"])]
+    b = scored[scored.asset_id.isin(["1","DEMO-BTC","cg:bitcoin"])]
     btc = b.iloc[0] if len(b)==1 else None
     r30 = float(btc.ret_30d) if btc is not None else np.nan
     r90 = float(btc.ret_90d) if btc is not None else np.nan
@@ -51,7 +51,7 @@ def cycle_snapshot(scored):
 
 def sector_summary(scored):
     d = add_sectors(scored)
-    d = d[d.eligible & ~d.asset_id.isin(["1","DEMO-BTC"])]
+    d = d[d.eligible & ~d.asset_id.isin(["1","DEMO-BTC","cg:bitcoin"])]
     rows=[]
     for sector,g in d.groupby("sector"):
         r=g.rel_90d.dropna()
@@ -78,24 +78,28 @@ def unlock_schedule(events, market, asof, horizon=90):
     d["pct_of_snapshot_circulating"]=d.tokens_unlocked/d.circulating_supply.where(d.circulating_supply>0)
     return d.sort_values("unlock_date")
 
-FEEDS={"Cointelegraph":"https://cointelegraph.com/rss","CoinDesk":"https://www.coindesk.com/arc/outboundfeeds/rss/","Ethereum Foundation":"https://blog.ethereum.org/feed.xml"}
+FEEDS={"Cointelegraph":"https://cointelegraph.com/rss","CoinDesk":"https://www.coindesk.com/arc/outboundfeeds/rss/","Ethereum Foundation":"https://blog.ethereum.org/feed.xml","Decrypt":"https://decrypt.co/feed","The Block":"https://www.theblock.co/rss.xml","CryptoSlate":"https://cryptoslate.com/feed/","Bitcoin Magazine":"https://bitcoinmagazine.com/.rss/full/"}
 def fetch_headlines():
-    """Only fixed public RSS sources. Headline/link metadata, no article body or sentiment claim."""
-    rows=[]; notices=[]
-    for source,url in FEEDS.items():
+    """Fixed public RSS feeds; title/link metadata only, concurrent with bounded requests."""
+    from concurrent.futures import ThreadPoolExecutor
+    def one(pair):
+        source,url=pair;rows=[]
         try:
-            with urlopen(Request(url,headers={"User-Agent":"CryptoResearchPortfolio/2.0","Accept":"application/rss+xml, application/xml, text/xml"}),timeout=10) as response:
-                raw=response.read(2_000_001)
-            if len(raw)>2_000_000 or b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper(): raise ValueError("Unsupported RSS payload")
+            with urlopen(Request(url,headers={"User-Agent":"CryptoResearchPortfolio/3.0","Accept":"application/rss+xml, application/xml, text/xml"}),timeout=10) as response:
+                raw=response.read(5_000_001)
+            if len(raw)>5_000_000 or b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper(): raise ValueError("Unsupported RSS payload")
             root=ET.fromstring(raw)
-            for item in root.findall(".//item")[:35]:
+            for item in root.findall(".//item")[:75]:
                 title=" ".join((item.findtext("title") or "").split())[:400]
                 link=(item.findtext("link") or "").strip()
-                if not title or urlparse(link).scheme!="https" or not urlparse(link).netloc: continue
-                try: published=parsedate_to_datetime(item.findtext("pubDate")).astimezone(timezone.utc).isoformat()
-                except Exception: published=""
+                if not title or urlparse(link).scheme!="https" or not urlparse(link).netloc:continue
+                try:published=parsedate_to_datetime(item.findtext("pubDate")).astimezone(timezone.utc).isoformat()
+                except Exception:published=""
                 rows.append(dict(source=source,published=published,headline=title,url=link))
-        except Exception as exc: notices.append(f"{source}: {type(exc).__name__}")
+            return rows,None
+        except Exception as exc:return [],f"{source}: {type(exc).__name__}"
+    with ThreadPoolExecutor(max_workers=4) as pool:out=list(pool.map(one,FEEDS.items()))
+    rows=[row for rs,_ in out for row in rs];notices=[err for _,err in out if err]
     d=pd.DataFrame(rows,columns=["source","published","headline","url"]).drop_duplicates("url").sort_values("published",ascending=False)
     return d,notices
 
@@ -107,7 +111,7 @@ def research_basket(scored, n=10, sector_limit=3):
     """Illustrative equal-weight basket with sector count cap, never execution."""
     if n<1 or sector_limit<1: raise ValueError("Positive basket and sector sizes required.")
     d=add_sectors(scored).dropna(subset=["opportunity_score"])
-    d=d[d.eligible & ~d.asset_id.isin(["1","DEMO-BTC"])].sort_values("opportunity_score",ascending=False)
+    d=d[d.eligible & ~d.asset_id.isin(["1","DEMO-BTC","cg:bitcoin"])].sort_values("opportunity_score",ascending=False)
     chosen=[]; counts={}
     for i,r in d.iterrows():
         if counts.get(r.sector,0)>=sector_limit: continue

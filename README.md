@@ -1,119 +1,52 @@
-# AI Crypto Market Intelligence & Opportunity Scanner
+# AI Crypto Market Intelligence
 
-**Author: Steven Amet** | Python · scikit-learn · Streamlit · No paid APIs
+**Steven Amet** | Python · Streamlit · scikit-learn · Free public research data
 
-A long-horizon crypto research prototype with two deliberately distinct workflows:
+A live long-horizon cryptocurrency opportunity research platform. Press **Run live AI market scan**: fetch the current top 200, train/load three real-history classifiers and calculate current market, supply/liquidity and technical evidence, then retrieve source-linked DeFi and recent news evidence. No fictional assets are served by the app. No orders, accounts, API credentials or paid services.
 
-1. **Current top-200 research screen**: market and token supply proxies, price momentum and liquidity, with source timestamps. This is a fixed, explainable heuristic, not a trained forecast.
-2. **Technical machine learning lab**: train logistic regression, gradient boosted trees and a small multilayer perceptron on a verified multi-year daily price panel. Estimate relative outperformance of BTC over 180 or 365 calendar days. No claim is made that these models forecast a future bull run.
+## Deploy and run
 
-## Quick start
-
-Python 3.10+ and a terminal (JupyterLab terminal is fine).
+Streamlit Community Cloud: repository `StevenAmet/crypto-market-intelligence`, branch `main`, entrypoint `app.py`. Locally:
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The first screen contains **200 entirely fictional example assets**. The synthetic training panel has 40 fictional alt assets plus a fictional benchmark over six years. Synthetic tests only verify functionality. Choose CoinMarketCap mode and click Fetch / refresh live data for real market listings. The system never switches to a paid plan or endpoint. No API key, card, wallet or trading account is required. Public feeds have availability, rate and usage restrictions; terms may change.
+CoinMarketCap's documented keyless listings endpoint is primary. Public endpoints share rate pools; quotes are cached 10 minutes, one bounded 429 backoff, then a clearly labelled independent CoinGecko market universe if CMC remains unavailable. CoinGecko has no matching 90-day return field, so uses the 7/30-day model. If both feeds fail, show failure (or clearly dated prior successful session output), never synthetic data. Missing incomplete or stale quotes remain unranked. Stable/wrapped/pegged exclusion is heuristic and weaker with missing sector tags.
 
-## Research screen
+## Real historical machine learning
 
-Uses the documented keyless CoinMarketCap listings endpoint with USD quotes and market-cap rank. The source may return fewer than 200; coverage and timestamps are visible. Only known stable/wrapped/pegged tags and selected symbols are filtered; manually review exclusions and remaining assets.
+Bundled noncommercial derived training panel is built from Coin Metrics Community daily **PriceUSD** data for 51 predefined historical assets including Bitcoin (2017–2026). Includes older and distressed assets, not merely today's top 200. Exact sample and raw coverage in `training_provenance.json`. Training features and label definitions in `live_model.py`; recreate with `build_training.py` from individually verified provider JSON files. The panel stores derived log returns and forward outcome rows; no raw vendor prices or API credentials.
 
-Score (0–100 cross-sectional percentile scale, not a probability): 50% BTC-relative 30/90-day momentum, 25% 24-hour reported volume / market capitalisation, 25% market cap / FDV as a circulating valuation proxy. Scores require all inputs and an eligible, valid, positive market cap, price and liquidity screen. The default $1m 24h volume filter is a design assumption, adjustable by the user. High turnover can reflect speculative activity or wash trading. The float proxy does not forecast token emissions; verify actual token supply, unlocks and token value accrual. Market cap and FDV are not company book or enterprise value.
+- 180/365-day forward BTC-relative price return classification; relative outperformance may still mean an absolute loss.
+- 7/30/90-day log momentum, BTC returns, and relative returns from trailing daily closes; 7/30-day variant for sources missing 90 days. Current quotes intraday vs historic daily close.
+- Standardised logistic regression; histogram gradient boosted classifier; CPU-only MLP (32/16 hidden units). Equal-weight ensemble. Chronological date-based 75/25 split, purge training samples whose label would overlap the first held-out date; refit only after holdout diagnostics.
+- Five comparable results including 90d (or 30d) simple relative momentum baseline. Holdout ROC AUC, balanced accuracy, top-quintile hit rate and mean relative/absolute returns.
+- In the initial real-history test, the ensemble underperformed the momentum comparator on AUC and hit rate. The default rank is therefore evidence-first, not a purported AI alpha model. Classifier results are uncalibrated scores, not probabilities.
+- Historical sample is limited and can suffer survivorship/delisting, quote-source, selection and missing-outcome bias. Overlapping holding windows are not a compounded, tradeable backtest. Price returns exclude fees, slippage and costs. No point-in-time historical fundamental/news features are retroactively invented.
 
-Asset research shows source inputs, due diligence checklist, editable research notes, and optional DefiLlama chain TVL (unique direct CMC ID) and protocol TVL, 30-day fees and protocol revenue (exact CMC and DefiLlama protocol IDs). Related protocols are shown separately, never summed as a token valuation. The source may have incomplete coverage. TVL is not revenue or a token-holder claim; protocol revenue is not automatically attributed to token holders. The V2 calendar accepts researcher-verified unlocks, not an automatically generated unlock forecast; no automatic on-chain adoption, sentiment, developer activity or token-holder revenue estimates are made.
+## Scoring and evidence
 
-## Market cycles, catalysts and scenario research (V2)
+Evidence-first ranking (0–100 percentiles): 50% 30/90-day relative momentum (7/30 fallback), 25% 24h reported turnover vs market cap, 25% market cap/FDV circulating valuation proxy. **Experimental AI composite:** 50% ML percentile, 20% technical percentile, 30% combined turnover/float percentile. Choose any ranking to compare. Require complete inputs, eligibility and non-BTC asset. Missing evidence is unknown, not zero. No claim that these weights are optimised or forecasts.
 
-- **Market regime:** illustrative positive / negative / mixed snapshot using BTC 30/90-day returns and eligible altcoin 90-day breadth (60% / 40% cutoffs). Not a cycle-timing forecast. Sample BTC market-cap share is not global market dominance.
-- **Sector rotation:** single research grouping from a fixed first-match tag hierarchy. Sector medians and share beating BTC over 90 days; fewer than three observed returns omitted from the chart. These are current-cohort cross sections, not historical sector indices; multi-sector tokens may be misclassified.
-- **Token unlocks:** upload independently verified `asset_id,unlock_date,tokens_unlocked,source_url`; compare amounts against current circulating supply. Dates measured from the quote snapshot. No auto unlock provider or hypothetical zero coverage. Combine verified same-date tranches before uploading.
-- **News:** opt-in fixed public RSS sources (Cointelegraph, CoinDesk, Ethereum Foundation), cached 15 minutes; displays headlines, dates and links only, with literal phrase search. No article scraping, automated sentiment or hallucinated summary. Sources can fail or change; unavailable feeds are reported.
-- **Macro and securities context:** upload sourced `date,series,value,source_url` series for rates, dollar, indices, stocks, gold or other benchmarks. Inputs are charted separately, not merged into the crypto model. No paid market/fundamental endpoints.
-- **Portfolio scenarios:** equal-weight research slots, configurable sector count cap, unfilled slots unallocated, user-defined uniform and extra sector shocks. This is a deterministic stress illustration, not portfolio optimisation, trade advice or a historical backtest.
-- **Model comparison:** chronological out-of-sample results also include a simple 90-day BTC-relative momentum rank baseline; its balanced-accuracy cutoff is a rank threshold rather than a probability. Models must demonstrate incremental value over simple momentum in real historical data.
+Each asset displays model outputs and reasons, live returns, market cap, volume, supply proxy, exact-provider-ID DefiLlama protocol/chain TVL, available fees and revenue, links and topic-tagged news. Protocol fees/revenue/TVL do not necessarily accrue to token holders.
 
-## Technical model
+Public RSS sources: Cointelegraph, CoinDesk, Ethereum Foundation, Decrypt, The Block, CryptoSlate, Bitcoin Magazine. In addition, a best-effort public Google News RSS title/link search for five leading research names runs automatically, with an optional 30-day search for any selected asset. All results are filtered to a 30-day date window; source feeds may only include the latest subset, search can be unavailable or noisy, and exact-name/alias matches are not verified asset relevance. No article-body scraping, AI hallucinated summaries, sentiment claims or numerical news weight without a historical validation dataset. Read original sources for context.
 
-Upload a CSV with `date,asset_id,close`. Every daily price must use the **same quote currency (or stablecoin pair) and UTC close convention**. Keep consistent unique provider IDs throughout. Use BTC as benchmark (CMC ID `1` for actual CMC-based input IDs). Include historical assets even if they later fell out of the top 200. Denote migrations/delistings explicitly and reconcile return histories before use.
+Market regime and sector cross sections, deterministic research-basket shocks, upload verified unlock schedules and macro/securities series. These are separate research context, not validated signals. Further research: point-in-time token fundamentals and catalysts, richer price technicals, systematic walk-forward evaluation, actual transaction-cost and delisting-aware portfolio backtests.
 
-### Download public exchange data (optional, local machine only)
+## Data attribution and limitations
 
-The `download_history.py` CLI downloads daily spot-price monthly archives from Binance's documented public archive. It requires a researcher-verified mapping CSV: `asset_id,pair,identity_source`. Use official listing or contract verification; symbol matches alone are unsafe. Example of a single mapping row for Bitcoin (verify current exchange listing and ID yourself):
+- CoinMarketCap keyless docs: https://coinmarketcap.com/api/documentation/pro-api-reference/keyless-public-api
+- CoinGecko: https://docs.coingecko.com/reference/coins-markets
+- Coin Metrics Community historical data and derived panel: https://github.com/coinmetrics/data — **CC BY-NC 4.0** https://creativecommons.org/licenses/by-nc/4.0/ . Used for noncommercial educational research only. Derived log returns/labels, month-end filtering, and model evaluation by Steven Amet portfolio project. Do not use the bundled panel commercially.
+- DefiLlama: https://api-docs.defillama.com/
+- News: links to respective public sources. No article body redistribution.
+- Public APIs can rate-limit or change. No automatic upgrade or paid fallback.
 
-```csv
-asset_id,pair,identity_source
-1,BTCUSDT,https://coinmarketcap.com/currencies/bitcoin/
-```
+## Tests
 
-Add at least 8 other verified assets with sufficient multi-year histories. Include historical/delisted instruments, not only today's winners. Use matching USDT spot pairs for every asset to avoid currency inconsistencies; BTC-relative price ratios cancel the shared quote currency algebraically, but venue, spread, data and stablecoin risks remain.
+`python -m unittest -v test_model.py test_research.py test_live_scan.py test_ui.py`
 
-```bash
-python download_history.py --mapping asset_mapping.csv --start 2020-01 --end 2025-12 --output history.csv
-```
-
-Up to 50 mappings per batch, completed months only, cached archives, no automatic retry beyond missing-file skips. Combine separate non-overlapping asset batches if needed. Avoid redistributing raw vendor archives without permissions. The archive loader handles millisecond and microsecond timestamps. Some assets have missing histories, redenominations or delistings. Verify identity and completeness. Endpoint availability and provider terms may vary.
-
-## Model design
-
-- 13 technical/regime features: 30/90/180-day momentum, BTC-relative 90/180-day return, price versus 50/200-day SMA, simple RSI(14), MACD line divided by price, 90-day annualised volatility, drawdown from trailing 200-day peak, and BTC trend. Historical data must be present; no filling price gaps.
-- Label: future price ratio to BTC divided by initial price ratio, minus 1, for 180 or 365 days. Class 1 means positive relative return; this can occur even if both assets lose money.
-- Month-end observation anchors. Chronological 75/25 date split with training labels strictly completed before first holdout anchor. Minimum sample checks. Test predictions are generated before model refit.
-- Logistic baseline, histogram gradient boosting, MLP (32/16 hidden units) and fixed equal-score ensemble. Scaling occurs inside train-only pipelines. No hyperparameter search on the test period.
-- ROC AUC, balanced accuracy, top-quintile hit rate and mean relative return; overlapping horizons are not a compounded or investable backtest. Scores are not calibrated probabilities.
-- Once evaluation is finished, a new full-labelled-data fit produces the latest-date rank for assets with complete features. This is a model output, not proof of future outperformance.
-- Upload a historic universe that includes failures and delisting outcomes. The current model omits unobserved future prices, so selection and survivorship bias can remain substantial. Same-close signal-to-return modelling is not a realistic execution simulation.
-- Current fundamental snapshot is never used retrospectively for model training. Adding genuine point-in-time DeFi and token fundamentals is the next research phase.
-
-## Data collection
-
-```bash
-python collect.py
-```
-
-Saves a timestamped top-200 snapshot in ignored local folder `market_snapshots/`. Run manually or schedule locally with cron/Task Scheduler. No scheduled jobs are created automatically. The application also allows CSV exports.
-
-## Project structure
-
-```text
-app.py                   Streamlit research interface
-data.py                  Market and chain data connectors, synthetic fixtures
-screen.py                Transparent snapshot heuristic
-model.py                 Price features and ML evaluation
-research.py              Regime, sectors, unlocks, news, scenarios
-test_research.py          Enhancement unit tests
-download_history.py      Public exchange archive downloader
-collect.py               Optional current snapshot collector
-test_model.py            Offline validation
-test_ui.py               Streamlit smoke checks
-.streamlit/config.toml   Portfolio navy/blue style
-requirements.txt
-```
-
-Run `python -m unittest -v test_model.py test_research.py test_ui.py` for offline tests.
-
-## Roadmap
-
-- Collect point-in-time top-200 membership and independently sourced protocol metrics, token-holder revenue and unlock schedules.
-- Improve sector tagging with reviewed classifications and point-in-time sector membership.
-- Multiple purged walk-forward folds, non-overlapping holding periods, transaction costs, benchmark top-N momentum, market-cap portfolios and BTC/ETH; account for delisted returns and portfolio liquidity.
-- Walk-forward regime modelling and historical risk simulations beyond the current snapshot and deterministic stresses.
-- Optional securities extension for stocks and ETFs, with separate accounting/fundamental features and appropriate benchmarks.
-- Public Streamlit demo uses synthetic fixtures; users can opt in to provider requests. Do not expose private investment holdings or redistribute vendor feeds contrary to terms.
-
-## Deploy on Streamlit Community Cloud
-
-Repository: [StevenAmet/crypto-market-intelligence](https://github.com/StevenAmet/crypto-market-intelligence).
-Choose the repository, branch `main`, and entrypoint `app.py` in https://share.streamlit.io/. No secrets or payment information required. Streamlit free hosting has resource limits; the default demo is fictional and provider calls are opt-in. Scheduled snapshot collection is local, not a background cloud job.
-
-## Official data references
-
-- CoinMarketCap: https://coinmarketcap.com/api/documentation/pro-api-reference/cryptocurrency
-- Binance public market archive: https://github.com/binance/binance-public-data
-- DefiLlama API: https://api-docs.defillama.com/
-- Public RSS: https://cointelegraph.com/rss · https://www.coindesk.com/arc/outboundfeeds/rss/ · https://blog.ethereum.org/feed.xml
-
-**Disclaimer:** Educational research only. No financial recommendation or live execution. Historical asset coverage, source identity and fee assumptions must be independently verified before investment use.
+Offline fixture data is used only for tests, not as app data. Actual historical models use the bundled real-derived dataset. Educational project; not financial advice or a guarantee of any investment opportunity.
