@@ -27,6 +27,22 @@ After the scan, choose Market overview, Fundamentals, Technicals, Model testing 
 - Model testing: chronological training/test timeline; matched-sample comparison of returns-only, technical-only, combined fundamental/technical AI and momentum using AUC, top-quintile hit rate and mean relative/absolute outcomes; quarter-by-quarter held-out top-quintile hit rates versus simple momentum, calculated before final refit, not compounded portfolio returns.
 - More research retains sector context, scenario basket, verified unlock uploads and macro context.
 
+## Technical analysis report card (V6)
+
+Open **Technicals**, select a verified cryptocurrency and choose daily, weekly or monthly completed-period charts. The enhanced report uses deterministic calculations (no language model or paid service):
+
+- Multi-timeframe trend: close versus rising/falling 20-day, 8-week and 6-month averages respectively, excluding partial periods.
+- 50/100/200-day simple moving-average distances; simple 14-day RSI; standard 12/26/9 EMA MACD; 20-day Bollinger Bands (two population standard deviations); 30-day annualised volatility and 90-day drawdown. EMAs restart after missing days.
+- Distinct close-based support and resistance from prior 20/60/90/180-day extremes and 3-day confirmed swing pivots (180-day window). Nearest levels must be at least 0.2% from the reference close; nearby levels are clustered within 0.75%. Pattern rules detect 20-day closing breakouts/breakdowns, possible double tops/bottoms, swing structure and tight ranges; these are not candlestick patterns.
+- Fibonacci retracement references from the chronological 90-day closing extremes, including the conventional 50% midpoint.
+- Historical CoinGecko daily reported 24-hour volume snapshots: recent seven observations versus the preceding seven, plus matched price direction. Gross volume cannot determine buyer/seller aggression. Exact source ID or unique full-name/symbol match; missing/stale/gapped information is not filled or inferred. Cached one hour; no automatic paid fallback.
+- Technical **alignment** (strong bullish/bullish/mixed/bearish/strong bearish) from the three timeframe trend directions, three MA distances and MACD histogram. At least five observable votes; strong alignment when net signed votes / available votes exceed 0.71 in magnitude, directional at 0.29. This is correlated rule agreement, not a calibrated probability or validated buy/sell signal.
+- Conditional illustrative **pullback/reclaim** or **breakout/retest** scenarios with observed entry reference, volatility-buffered invalidation level (1.5 times the daily standard deviation of past 30 returns below entry), next observed higher resistance, reward/risk and arithmetic 2:1 reference. No optimal entries, price predictions, order execution, position sizing or leverage. The target is unavailable if no higher reference exists; execution, fees, slippage and gaps can invalidate the illustrative ratio.
+
+The V6 indicators, patterns and trade scenarios are **descriptive technical research, not a backtested strategy or additional trained ML features**. The V5 validated model, broad snapshot scan and historical testing are unchanged. Prices are aggregated reference closes, not executable bid/ask or intraday candle highs/lows. Technical analysis can generate false signals.
+
+References: [MACD method](https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/macd), [technical analysis concepts](https://www.fidelity.com/learning-center/trading-investing/technical-analysis/what-is-technical-analysis), [Fibonacci concepts](https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/fibonacci-retracement), [CoinGecko market chart API](https://docs.coingecko.com/reference/endpoint-overview).
+
 ## Multifactor AI (V5)
 
 The new training panel contains **106 altcoins with technical history and 48 with activity history**, plus the BTC benchmark. 7,544 monthly labeled observations (3,925 with core activity features before horizon-specific filtering), covering daily records from 2017 through 18 December 2026. Data are from Coin Metrics Community; the compressed derived panel is split across versioned text files for deployment. `multifactor_provenance.json` lists each asset, metric availability, data dates, and panel coverage. The historical sample is a fixed research universe including older/distressed and newer assets, not a reconstruction of historical top-200 membership.
@@ -91,6 +107,6 @@ Market regime and sector cross sections, deterministic research-basket shocks, u
 
 ## Tests
 
-`python -m unittest -v test_model.py test_research.py test_live_scan.py test_mobile_history.py test_multifactor.py test_ui.py`
+`python -m unittest -v test_model.py test_research.py test_live_scan.py test_mobile_history.py test_multifactor.py test_technical_report_v6.py test_ui.py`
 
 Offline fixture data is used only for tests, not as app data. Actual historical models use the bundled real-derived dataset. Educational project; not financial advice or a guarantee of any investment opportunity.

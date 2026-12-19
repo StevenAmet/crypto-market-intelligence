@@ -18,7 +18,7 @@ class TestUI(unittest.TestCase):
         c=pd.DataFrame([{"asset_id":"1958","chain_tvl_usd":1000}])
         live=load_panel().dropna(subset=["address_growth","tx_growth"]).query("asset == 'trx'").tail(1)[FULL_COLS].copy()
         live["asset_id"]="1958";live["cm_asset"]="trx";live["feature_date"]=pd.Timestamp("2026-12-18")
-        with patch("multifactor_feed_v5.collect_live",return_value=(live,{"anchor":"2026-12-18","notices":[]})),patch("scan_pipeline_v3.markets",return_value=(fixture(),[])),patch("scan_pipeline_v3.enrich",return_value=({"protocol":p,"chains":c},[])),patch("scan_pipeline_v3.targeted_news",return_value=(pd.DataFrame(),[])),patch("mobile_history_v4.history",return_value=(hist,src,[])),patch("mobile_history_v4.network_activity",return_value=(net,am,[])):
+        with patch("technical_report_v6.volume_history",return_value=(pd.DataFrame({"volume":np.linspace(100,300,len(dates)),"price":hist.price},index=dates),{"provider":"Fixture"},[])),patch("multifactor_feed_v5.collect_live",return_value=(live,{"anchor":"2026-12-18","notices":[]})),patch("scan_pipeline_v3.markets",return_value=(fixture(),[])),patch("scan_pipeline_v3.enrich",return_value=({"protocol":p,"chains":c},[])),patch("scan_pipeline_v3.targeted_news",return_value=(pd.DataFrame(),[])),patch("mobile_history_v4.history",return_value=(hist,src,[])),patch("mobile_history_v4.network_activity",return_value=(net,am,[])):
             at=AppTest.from_file(str(Path(__file__).with_name("app.py")),default_timeout=70).run()
             self.assertFalse(at.exception)
             self.assertEqual(at.button[0].label,"Run live AI market scan")
@@ -31,6 +31,17 @@ class TestUI(unittest.TestCase):
                 self.assertFalse(at.exception,[e.value for e in at.exception])
                 self.assertFalse(at.error,[e.value for e in at.error])
                 self.assertGreaterEqual(len(at.metric),1 if page!="More research" else 0)
+                if page=="Technicals":
+                    self.assertTrue(any("Technical analysis report card" in x.value for x in at.subheader))
+                    self.assertTrue(any("Conditional price scenario" in x.value for x in at.subheader))
+                    for overlay in ["Moving averages","Support and resistance","Bollinger Bands","Price only"]:
+                        next(x for x in at.selectbox if x.label=="Chart overlay").set_value(overlay).run()
+                        self.assertFalse(at.exception,[e.value for e in at.exception])
+                    for timeframe in ["Weekly","Monthly","Daily"]:
+                        next(x for x in at.selectbox if x.label=="Chart timeframe").set_value(timeframe).run()
+                        self.assertFalse(at.exception,[e.value for e in at.exception])
+                    next(x for x in at.selectbox if x.label=="Scenario type").set_value("Breakout and retest").run()
+                    self.assertFalse(at.exception,[e.value for e in at.exception])
                 if page=="Model testing":self.assertTrue(any(m.label=="Combined AI AUC" for m in at.metric))
                 if page=="Fundamentals":self.assertTrue(any(m.label=="Combined AI score" for m in at.metric))
 if __name__=="__main__":unittest.main()

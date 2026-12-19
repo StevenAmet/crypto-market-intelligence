@@ -7,6 +7,7 @@ from validation_v4 import train,MODEL_NAMES
 from mobile_history_v4 import history, indicators, network_activity, cg_catalog
 from multifactor_v5 import train_multifactor,score_live,FULL_COLS
 from multifactor_feed_v5 import collect_live
+from technical_report_v6 import technical_report,scenario,volume_history,volume_summary,timeframe_chart
 from scan_pipeline_v3 import markets,enrich,score_snapshot,attach_evidence,targeted_news
 from scan_research_v3 import cycle_snapshot,sector_summary,unlock_schedule,research_basket,basket_scenario
 
@@ -46,6 +47,8 @@ def get_multifactor_feed(universe):return collect_live(universe)
 def get_catalog():return cg_catalog()
 @st.cache_data(ttl=3600,show_spinner=False)
 def asset_history(aid,name,sym):return history(aid,name,sym,catalog_fn=get_catalog)
+@st.cache_data(ttl=3600,show_spinner=False)
+def get_report_volume(aid,name,sym):return volume_history(aid,name,sym,catalog_fn=get_catalog)
 @st.cache_data(ttl=3600,show_spinner=False)
 def activity(name,sym):return network_activity(name,sym)
 @st.cache_data(ttl=1800,show_spinner=False)
@@ -145,22 +148,35 @@ def ranked_chart(frame,label,value,axis_title,domain=None,fmt=".1f",height_step=
         tooltip=[alt.Tooltip(f"{label}:N",title="Name"),alt.Tooltip(f"{value}:Q",title=axis_title,format=fmt)]
     ).properties(height=max(100,height_step*len(q)))
     st.altair_chart(plot,use_container_width=True)
-def price_chart(h,days,show_ma=False):
+def price_chart(h,days,show_ma=False,overlay=None,levels=None):
     if h.empty:return
     q=h.loc[h.index.max()-pd.Timedelta(days=days-1):].reset_index()
-    cols=["price"]+(["SMA50","SMA200"] if show_ma else [])
+    cols=["price"]
+    if show_ma or overlay=="Moving averages":cols+=["SMA50","SMA100","SMA200"]
+    if overlay=="Bollinger Bands":cols+=["BBlower","BBmid","BBupper"]
+    if overlay=="Period average":cols+=["period_average"]
     cols=[c for c in cols if c in q and q[c].notna().any()]
+    labels={"price":"Price","SMA50":"50-day MA","SMA100":"100-day MA","SMA200":"200-day MA","BBlower":"Lower band","BBmid":"Middle band","BBupper":"Upper band","period_average":"Period average"}
     long=q.melt(id_vars="date",value_vars=cols,var_name="Series",value_name="USD")
-    long["Series"]=long["Series"].replace({"price":"Price","SMA50":"50-day average","SMA200":"200-day average"})
+    long["Series"]=long["Series"].replace(labels)
     high=long["USD"].max()
     axis_fmt="$~s" if high>=1000 else "$,.2~f" if high>=1 else "$,.8~f" if high>=1e-6 else "$.3~g"
     chart=alt.Chart(long).mark_line(strokeWidth=2).encode(
         x=alt.X("date:T",title=None,axis=alt.Axis(format="%d %b",tickCount=4,labelAngle=0,labelFontSize=11)),
         y=alt.Y("USD:Q",title="USD",scale=alt.Scale(zero=False),axis=alt.Axis(format=axis_fmt,tickCount=4)),
-        color=alt.Color("Series:N",scale=alt.Scale(domain=["Price","50-day average","200-day average"],range=[BLUE,TEAL,PURPLE]),legend=alt.Legend(orient="bottom",title=None) if len(cols)>1 else None),
-        tooltip=[alt.Tooltip("date:T",format="%d %b %Y",title="Date"),"Series:N",alt.Tooltip("USD:Q",format=",.5g",title="Price in USD")]
+        color=alt.Color("Series:N",scale=alt.Scale(domain=[labels[c] for c in cols],range=[BLUE,TEAL,GREY,PURPLE][:len(cols)]),legend=alt.Legend(orient="bottom",title=None) if len(cols)>1 else None),
+        tooltip=[alt.Tooltip("date:T",format="%d %b %Y",title="Date"),"Series:N",alt.Tooltip("USD:Q",format=",.7g",title="Price in USD")]
     ).properties(height=225)
+    if overlay=="Support and resistance" and levels:
+        rows=[{"USD":v[0]["price"],"Level":k.title(),"Source":v[0]["source"]} for k,v in levels.items() if v]
+        if rows:
+            rules=alt.Chart(pd.DataFrame(rows)).mark_rule(strokeDash=[5,4],strokeWidth=1.5).encode(y="USD:Q",color=alt.Color("Level:N",scale=alt.Scale(domain=["Support","Resistance"],range=[TEAL,PURPLE]),legend=alt.Legend(orient="bottom",title=None)),tooltip=["Level:N","Source:N",alt.Tooltip("USD:Q",format=",.7g")])
+            chart=(chart+rules).resolve_scale(color="independent")
     st.altair_chart(chart,use_container_width=True)
+def exact_usd(x):
+    if not pd.notna(x) or not np.isfinite(x):return "N/A"
+    # Preserve meaningful precision for sub-dollar assets without milli-dollar suffixes.
+    return f"${x:,.2f}" if abs(x)>=100 else f"${x:,.6f}".rstrip("0").rstrip(".") if abs(x)>=.001 else f"${x:.7g}"
 def metric_table(rows):
     st.dataframe(pd.DataFrame(rows,columns=["Metric","Value","Meaning"]),hide_index=True,column_config={"Metric":st.column_config.TextColumn("Metric",width="medium"),"Value":st.column_config.TextColumn("Value",width="small"),"Meaning":st.column_config.TextColumn("Meaning",width="large")})
 def coin_picker():
@@ -347,30 +363,103 @@ elif page=="Technicals":
             with st.expander("History availability"):
                 for n in notes:st.write(n)
     else:
-        z=indicators(h)
-        days=st.selectbox("Chart period",[30,90,180,365],index=1,format_func=lambda n:f"{n} days")
-        ma=st.checkbox("Show 50- and 200-day moving averages",value=True)
-        price_chart(z,days,ma)
-        latest=z.loc[z.price.last_valid_index()]
-        st.caption(f"{src['provider']} · {src['identity']} · Completed daily history through {latest.name:%d %b %Y}.")
-        if safe_link(src.get("source_url")):st.link_button("Price data source",src["source_url"])
-        st.subheader("What the technicals mean")
-        sma=latest.SMA200
-        trend="Above 200-day average" if pd.notna(sma) and latest.price>sma else "Below 200-day average" if pd.notna(sma) and latest.price<sma else "At 200-day average" if pd.notna(sma) else "Insufficient history for 200-day average"
-        rsi=latest.RSI14
-        rsi_note="Often interpreted as overbought" if pd.notna(rsi) and rsi>=70 else "Often interpreted as oversold" if pd.notna(rsi) and rsi<=30 else "Between common 30/70 thresholds" if pd.notna(rsi) else "Insufficient data"
-        st.write(f"**Long-term trend:** {trend}.")
-        if pd.notna(sma):st.caption(f"Price is {pct(latest.price/sma-1)} versus its 200-day moving average. This is a trend signal, not a buy or sell instruction.")
-        a,b=st.columns(2)
-        a.metric("RSI (14 days)",score(rsi),help="Simple 14-day average gains/losses, 0–100. Above 70 or below 30 are common research thresholds.")
-        b.metric("30-day volatility",percent(latest.volatility30),help="Annualised standard deviation of past 30 daily returns. Higher = more variable, not expected return.")
-        st.caption("RSI: "+rsi_note+". Extreme readings can persist.")
-        a,b=st.columns(2)
-        a.metric("90-day drawdown",pct(latest.drawdown90),help="Current daily price versus highest daily price over last 90 days.")
-        b.metric("Price vs 50-day avg",pct(latest.price/latest.SMA50-1) if pd.notna(latest.SMA50) and latest.SMA50>0 else "N/A",help="Positive means the latest price is above the 50-day average.")
-        with st.expander("RSI trend and calculation"):
-            st.line_chart(z.RSI14.tail(90),color=TEAL,height=180)
-            st.caption("Simple 14-day RSI (not Wilder smoothing), annualised 30-day volatility (√365), and simple 50/200-day averages. Missing daily prices are not filled.")
+        report=technical_report(h)
+        if report is None:st.info("No usable daily price observations for the report.")
+        else:
+            z=report["history"];latest=report["latest"];align=report["alignment"]
+            timeframe=st.selectbox("Chart timeframe",["Daily","Weekly","Monthly"],help="Weekly and monthly use only completed period-end closes.")
+            if timeframe=="Daily":
+                days=st.selectbox("Chart period",[30,90,180,365],index=1,format_func=lambda n:f"{n} days",key="daily_chart_days")
+                overlay=st.selectbox("Chart overlay",["Price only","Moving averages","Support and resistance","Bollinger Bands"],help="Choose one overlay to keep the chart readable.")
+                price_chart(z,days,overlay=overlay,levels=report["levels"])
+            else:
+                q=timeframe_chart(z.price,timeframe)
+                if q.price.notna().any():
+                    price_chart(q,365,overlay="Period average")
+                    st.caption("Completed period-end prices with the "+("8-week" if timeframe=="Weekly" else "6-month")+" moving average. Daily report below still uses completed daily closes.")
+                else:st.info("Not enough history for a completed period.")
+            st.caption(f"{src['provider']} · {src['identity']} · Completed daily history through {latest.name:%d %b %Y}. Levels use daily close references, not intraday high/low prices.")
+            if safe_link(src.get("source_url")):st.link_button("Price data source",src["source_url"])
+            st.subheader("Technical analysis report card")
+            st.markdown("**"+align["stance"]+"**")
+            if align["available"]:
+                st.caption(f"{align['up']} bullish · {align['down']} bearish · {align['neutral']} neutral out of {align['available']} available directional signals.")
+            st.caption("Rule-based alignment, not a probability or a buy/sell recommendation. The signals are correlated and have not been independently backtested.")
+            st.markdown("**Trend across timeframes**")
+            for label,t in report["trends"].items():
+                when=f" · through {t['date']:%d %b %Y}" if t["date"] is not None else ""
+                units={"Daily":"days","Weekly":"weeks","Monthly":"months"}[label]
+                st.write(f"**{label}:** {t['direction']} · {t['window']} {units} moving average{when}")
+            st.caption("Rising = close above a rising average; falling = close below a falling average; otherwise mixed. Only completed weeks/months are counted.")
+            with st.expander("50, 100 and 200-day moving averages",expanded=True):
+                for n in (50,100,200):
+                    v=latest["SMA"+str(n)]
+                    gap=pct(latest.price/v-1) if pd.notna(v) and v>0 else "N/A"
+                    st.write(f"**{n}-day MA:** {exact_usd(v)} · {gap} price distance")
+                st.caption("Positive distance means the completed daily price is above the average. A falling price can remain below these averages for a long time.")
+            st.markdown("**Momentum and volatility**")
+            a,b=st.columns(2);a.metric("RSI (14 days)",score(latest.RSI14),help="Simple 14-day average gains and losses; 0–100.")
+            b.metric("30-day volatility",percent(latest.volatility30),help="Annualised standard deviation of past 30 daily returns, using 365 days.")
+            rsi=latest.RSI14
+            note="Above 70: often called overbought." if pd.notna(rsi) and rsi>=70 else "Below 30: often called oversold." if pd.notna(rsi) and rsi<=30 else "Between 30 and 70." if pd.notna(rsi) else "Insufficient complete price history."
+            st.caption("RSI: "+note+" Extreme readings can persist; neither is an automatic reversal signal.")
+            mh=latest.MACDhist
+            st.write("**MACD (12, 26, 9):** "+("Above signal line · positive momentum alignment." if pd.notna(mh) and mh>0 else "Below signal line · negative momentum alignment." if pd.notna(mh) and mh<0 else "At signal line." if pd.notna(mh) else "Unavailable."))
+            bb=latest.BBmid
+            if pd.notna(bb):
+                pos="Above upper band" if latest.price>latest.BBupper else "Below lower band" if latest.price<latest.BBlower else "Inside bands"
+                st.write(f"**Bollinger Bands (20, 2):** {pos}.")
+                st.caption(f"Lower {exact_usd(latest.BBlower)} · middle {exact_usd(bb)} · upper {exact_usd(latest.BBupper)}. Bands widen as volatility increases; an outside close does not guarantee reversal.")
+            else:st.write("Bollinger Bands unavailable.")
+            st.caption(f"90-day drawdown: {pct(latest.drawdown90)} from the highest close in that window.")
+            with st.expander("Momentum indicator detail"):
+                st.write(f"MACD {exact_usd(latest.MACD)} · signal {exact_usd(latest.MACDsignal)} · difference {exact_usd(mh)}")
+                st.line_chart(z[["MACD","MACDsignal"]].tail(90),height=180)
+                st.line_chart(z.RSI14.tail(90),color=TEAL,height=160)
+                st.caption("MACD is the 12-day EMA minus the 26-day EMA; signal is its 9-day EMA. EMAs restart after missing days. RSI uses simple averages (not Wilder smoothing).")
+            st.subheader("Support and resistance")
+            a,b=st.columns(2)
+            for col,k in [(a,"support"),(b,"resistance")]:
+                with col:
+                    st.markdown("**"+k.title()+"**")
+                    for i,x in enumerate(report["levels"][k],1):
+                        st.write(f"**{i}. {exact_usd(x['price'])}**")
+                        st.caption(x["source"])
+                    if not report["levels"][k]:st.write("No observed level")
+            st.caption("Nearest distinct prior closing extremes and confirmed swing points; a price may pass straight through any level.")
+            st.markdown("**Chart structure:** "+report["pattern"][0])
+            st.caption(report["pattern"][1])
+            with st.expander("Fibonacci retracement levels"):
+                f=report["fib"]
+                if f:
+                    st.caption(f"90-day close range · {f['direction']} from {exact_usd(f['start'])} ({f['start_date']:%d %b}) to {exact_usd(f['end'])} ({f['end_date']:%d %b}).")
+                    for ratio,value in f["levels"]:st.write(f"**{ratio:.1%}:** {exact_usd(value)}")
+                    st.caption("Arithmetic reference zones measured back toward the first extreme, including the conventional 50% midpoint. Not predicted bounce prices.")
+                else:st.info("A complete, non-flat 90-day closing range is required.")
+            with st.expander("Volume and participation"):
+                with st.spinner("Loading free historical reported volume…"):
+                    vd,vs,vn=get_report_volume(aid,str(r["name"]),str(r.symbol))
+                v=volume_summary(vd,latest.name)
+                if v:
+                    a,b=st.columns(2);a.metric("7-day average volume",usd(v["recent"]));b.metric("7d vs prior 7d",pct(v["change"]))
+                    st.write(v["note"])
+                    st.line_chart(vd.loc[:v["date"],"volume"].tail(30),height=160,color=TEAL)
+                    st.caption(f"CoinGecko historical 24h reported volume snapshots through {v['date']:%d %b %Y}. Matched provider daily price change: {pct(v['price_change'])}. Gross turnover alone cannot distinguish buyers from sellers or actual order flow.")
+                else:st.info("Historical volume is unavailable or has gaps. Current 24-hour market volume: "+usd(r.volume_24h)+". No volume trend inferred.")
+            st.subheader("Conditional price scenario")
+            mode=st.selectbox("Scenario type",["Pullback and reclaim","Breakout and retest"],help="Illustrative long-only scenario. Not an order, optimized entry or forecast.")
+            plan=scenario(report,mode)
+            if "reason" in plan:st.info(plan["reason"])
+            else:
+                st.caption("Watch condition: "+plan["trigger"]+" Reference prices based on completed daily history; actual fills can differ.")
+                a,b=st.columns(2)
+                a.metric("Reference entry",exact_usd(plan["entry"]),help=plan["entry_source"])
+                b.metric("Risk / stop level",exact_usd(plan["stop"]),help="Illustrative invalidation level 1.5 times the observed daily-return standard deviation below reference entry.")
+                a,b=st.columns(2)
+                a.metric("Reference target",exact_usd(plan["target"]),help=plan["target_source"] or "No higher observed resistance level.")
+                b.metric("Reward / risk",f"{plan['rr']:.2f} : 1" if pd.notna(plan["rr"]) else "N/A",help="Potential move to reference resistance divided by move to stop; before fees, spreads and slippage.")
+                st.caption(f"Illustrative price risk: {plan['risk_pct']:.2%}. A hypothetical 2:1 reward/risk arithmetic target would be {exact_usd(plan['two_r'])}; not a forecast or price level validated by the market.")
+            st.caption("No automated trades, leverage or position sizing. Stops may not execute at the displayed level, particularly in volatile or illiquid markets. These scenarios have not been backtested.")
     with st.expander("How it compares with Bitcoin"):
         st.metric(f"{meta['window']}-day relative return",pct(r[f"rel_{meta['window']}d"]))
         st.caption("Relative return compares growth factors, not percentage-point differences. For example, a coin down 10% while BTC falls 20% has outperformed BTC but still lost money in USD.")
@@ -379,7 +468,7 @@ elif page=="Technicals":
         st.metric("Technical AI score",score(r.technical_ai*100),help="Experimental ranking score from the model trained on returns, moving averages, RSI, volatility and drawdown.")
         st.caption(f"Model daily anchor: {r.feature_date:%d %b %Y}. Source-specific availability may differ from the selected chart.")
     else:st.caption("Technical AI unavailable for this listing; verified complete daily model inputs are required.")
-    st.caption("The new historical technical model uses these same indicator definitions. Public news and current protocol evidence remain separate research context.")
+    st.caption("The validated technical AI uses returns, 50/200-day averages, RSI, volatility and drawdown. MACD, Bollinger Bands, multi-timeframe alignment, volume, levels and scenarios are additional descriptive research, not validated model inputs.")
 elif page=="Model testing":
     if mf is not None:
         st.subheader("Do fundamentals improve the AI?")
