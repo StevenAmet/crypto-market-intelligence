@@ -128,9 +128,11 @@ def price_chart(h,days,show_ma=False):
     cols=[c for c in cols if c in q and q[c].notna().any()]
     long=q.melt(id_vars="date",value_vars=cols,var_name="Series",value_name="USD")
     long["Series"]=long["Series"].replace({"price":"Price","SMA50":"50-day average","SMA200":"200-day average"})
+    high=long["USD"].max()
+    axis_fmt="$~s" if high>=1000 else "$,.2~f" if high>=1 else "$,.8~f" if high>=1e-6 else "$.3~g"
     chart=alt.Chart(long).mark_line(strokeWidth=2).encode(
         x=alt.X("date:T",title=None,axis=alt.Axis(format="%d %b",tickCount=4,labelAngle=0,labelFontSize=11)),
-        y=alt.Y("USD:Q",title="USD",scale=alt.Scale(zero=False),axis=alt.Axis(format="$~s",tickCount=4)),
+        y=alt.Y("USD:Q",title="USD",scale=alt.Scale(zero=False),axis=alt.Axis(format=axis_fmt,tickCount=4)),
         color=alt.Color("Series:N",scale=alt.Scale(domain=["Price","50-day average","200-day average"],range=[BLUE,TEAL,PURPLE]),legend=alt.Legend(orient="bottom",title=None) if len(cols)>1 else None),
         tooltip=[alt.Tooltip("date:T",format="%d %b %Y",title="Date"),"Series:N",alt.Tooltip("USD:Q",format=",.5g",title="Price in USD")]
     ).properties(height=225)
